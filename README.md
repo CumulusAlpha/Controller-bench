@@ -1,0 +1,90 @@
+# Controller-bench
+
+A unified 6-Track benchmark for **Generalist Dexterous Controllers (S0)** and **Agent + S0** systems, built on **[`unilab[motrix]`](https://github.com/unilabsim/UniLab)** (MotrixSim physics backend via UniSim's `SimBackend` contract).
+
+---
+
+## Architecture Overview
+
+```text
+Controller-bench/
+├── configs/
+│   ├── sim/                 # unilab_motrix.yaml (default), unilab_mtxwarp.yaml
+│   ├── robots/              # wuji_hand_v2.yaml (active), allegro/leap/sharpa.yaml (reserved)
+│   └── splits/              # Cross-cutting generalization splits (id, unseen_*, physics_shift)
+├── assets/                  # Shared robot/primitive/tool/grasp assets
+├── data/                    # (git-ignored) raw datasets + processed Track datasets + logs
+├── src/controller_bench/
+│   ├── core/                # Taxonomy, schemas, MJCF scene composer, UniLabSimWrapper, BaseTaskEnv
+│   ├── adapters/            # Anti-leakage ObsFilter, GoalFormatter, In-process & Unix Socket S0 API, Agent API
+│   ├── runners/             # Closed-loop S0Runner (single-goal, non-reset chains, mid-episode events)
+│   ├── metrics/             # Stratified aggregators (Skill, Split, Chain K, Robustness AUC) & Markdown reports
+│   └── data_pipeline/       # Unified loaders for DexterHand, DexHOI, and h2r-bench set2-v0.0
+├── tracks/
+│   ├── track1_atomic/                  # [Active] prepare_dataset.py + eval.py
+│   ├── track2_compositional/           # [Active] prepare_dataset.py + eval.py
+│   ├── track3_interactive_robustness/  # [Active] prepare_dataset.py + eval.py
+│   ├── track4_language_atomic/         # [Reserved] Language + Oracle-LLM Gap (hooks in BaseTaskEnv)
+│   ├── track5_functional/              # [Reserved] Functional scenes & checkers (hooks in BaseTaskEnv)
+│   └── track6_video_conditioned/       # [Reserved] Human video -> Track 5 scene reuse (hooks in BaseTaskEnv)
+├── baselines/               # Example out-of-process Unix socket S0 worker
+└── tests/                   # Contract, anti-leakage, IPC, and UniLab[Motrix] integration tests
+```
+
+### Key Design Principles
+
+1. **UniLab[`motrix`] Simulation Backbone**:
+   - All tasks run through `UniLabSimWrapper` (`unisim.create_backend("motrix", ...)`), so the exact same benchmark episodes can seamlessly switch between `motrix` (CPU), `motrix_gpu` (`unilab[mtxwarp]`), `mujoco`, or `mjwarp` via `--backend`.
+2. **Taxonomy-Enforced Anti-Leakage Evaluation**:
+   - Every S0 controller declares a `ControllerManifest(goal_type, obs_modality, generalist_level)`.
+   - `ObsFilter` and `GoalFormatter` strictly strip undeclared observations (e.g., `vision_rgbd` / `tactile` / `proprio_only` never receive privileged object poses) and group leaderboard reports by information bucket.
+3. **Dual-Mode S0 Controller Integration**:
+   - **Mode A (In-process Python)**: subclass `S0Controller` for fast local iteration.
+   - **Mode B (Out-of-process Unix Socket)**: connect external S0 policies in isolated virtualenvs/containers over `AF_UNIX` using the stdlib-only `wire_protocol.py` (see `baselines/socket_worker_example.py`).
+4. **Future-Ready `BaseTaskEnv` Hooks (Tracks 4–6 & Multi-Hand)**:
+   - `BackgroundSpec` (`empty`, `tabletop`, `workbench`, `kitchen`, `lab`, custom MJCF + static/articulated props + distractors + cameras)
+   - `PromptContext` (`language_instruction`, `demo_video_path`, `functional_checker_id`)
+   - `check_functional_success()` + `@register_functional_checker(...)`
+   - Default embodiment: **Wuji Hand 2** (`configs/robots/wuji_hand_v2.yaml`), with reserved configs for **Allegro**, **LEAP**, and **Sharpa Wave**.
+
+---
+
+## Quick Start
+
+```bash
+# 1. Install environment with UniLab[Motrix]
+uv sync --python 3.11 --extra dev
+
+# 2. Prepare Track 1, 2, 3 standardized datasets
+uv run python tracks/track1_atomic/prepare_dataset.py --num-pairs 500
+uv run python tracks/track2_compositional/prepare_dataset.py --num-chains 120
+uv run python tracks/track3_interactive_robustness/prepare_dataset.py --episodes-per-suite 40
+
+# 3. Evaluate a built-in controller (or connect an external worker via --socket)
+uv run python tracks/track1_atomic/eval.py --controller hold --max-episodes 20
+uv run python tracks/track2_compositional/eval.py --controller reactive --max-episodes 12
+uv run python tracks/track3_interactive_robustness/eval.py --controller hold --max-episodes 12
+
+# Or via unified CLI:
+uv run cbench prepare track1 --num-pairs 100
+uv run cbench eval track1 --controller hold --max-episodes 10
+```
+
+---
+
+## Dataset Sources & Attribution
+
+- **`DexterHand`** (`pku-mocca/DexterHand`, Apache-2.0): continuous single-hand in-hand manipulation over 7 primitive object classes (`Cuboid`, `Cylinder`, `Plate`, `Prism`, `Ring`, `RubiksCube`).
+- **`DexHOI`** (`Leiyao-Cui/DexHOI`, CC-BY-NC-4.0): lightweight subset (hand reconstruction + 6D object poses + `.glb` object meshes across 16 subjects × 17 dexterous tasks).
+- **`OakInk-v2` & `TACO` (`set2-v0.0`) — Attribution to `DexRetargetBench/h2r-bench`**:
+  - The curated `set2-v0.0` segment lists (`oakink2` 1,800 included stages and `taco` 2,107 included bimanual sequences), raw dataset download workflow, and preprocessing schema used in `Controller-bench` are derived from **[DexRetargetBench/h2r-bench](https://github.com/DexRetargetBench/h2r-bench)** (Apache License 2.0, Copyright 2026 Mingrui Yu).
+  - The out-of-process Unix socket length-framed JSON protocol in `src/controller_bench/adapters/wire_protocol.py` is likewise inspired by `h2r-bench`'s `h2r_io` client design.
+  - Upstream raw datasets (`kelvin34501/OakInk-v2`, `leolyliu/TACO`) retain their respective original licenses.
+
+### How Track 1, Track 2, and Track 3 Reuse These Datasets
+
+| Track | Role of Shared Datasets | Output Artifact |
+| --- | --- | --- |
+| **Track 1 (Atomic)** | **Slice** single-step `(Init -> Goal)` atomic transitions across 5 skills + build `grasp_library.json` | `data/processed/track1_atomic/dataset.json` |
+| **Track 2 (Compositional)** | **Chain** continuous trajectories (`DexterHand`/`DexHOI` keyframes + `OakInk-v2` multi-stage `seq_key`) & Grasp-Graph walks into non-reset $K \in \{3, 5, 10\}$ sequences | `data/processed/track2_compositional/dataset.json` |
+| **Track 3 (Interactive & Robustness)** | **Branch + Perturb** Track 1/2 episodes with deterministic `EventSchedule`s (`3A` mid-episode goal switch, `3B` external wrench ladder, `3C` physics shift & actuator fault ladder) | `data/processed/track3_interactive_robustness/dataset.json` |

@@ -1,0 +1,17 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Heavy raw/processed datasets, logs & eval artifacts
+data/raw/
+data/h2r_set2/
+data/processed/
+data/logs/
+runs/
+*.mp4
+*.mkv
+*.log

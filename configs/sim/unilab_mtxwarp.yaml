@@ -1,0 +1,6 @@
+backend: motrix_gpu
+sim_dt: 0.002
+control_dt: 0.02
+substeps: 10
+num_envs: 64
+gravity: [0.0, 0.0, -9.81]

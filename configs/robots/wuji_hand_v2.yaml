@@ -1,0 +1,39 @@
+robot_id: wuji_hand_v2
+display_name: "Wuji Hand 2"
+status: active
+default_side: right
+supported_modes: [single_right, single_left, bimanual]
+base_body: right_palm_link
+mjcf_candidates:
+  - "assets/robots/wuji_hand_v2/wuji_right.xml"
+  - "/home/motphys/DexBioLab/assets/mjcf/hand/wuji_right.xml"
+wrist_camera: wrist_cam
+num_actuated_joints: 20
+joint_names:
+  - right_finger1_joint1
+  - right_finger1_joint2
+  - right_finger1_joint3
+  - right_finger1_joint4
+  - right_finger2_joint1
+  - right_finger2_joint2
+  - right_finger2_joint3
+  - right_finger2_joint4
+  - right_finger3_joint1
+  - right_finger3_joint2
+  - right_finger3_joint3
+  - right_finger3_joint4
+  - right_finger4_joint1
+  - right_finger4_joint2
+  - right_finger4_joint3
+  - right_finger4_joint4
+  - right_finger5_joint1
+  - right_finger5_joint2
+  - right_finger5_joint3
+  - right_finger5_joint4
+fingertip_bodies:
+  thumb: right_finger1_link4
+  index: right_finger2_link4
+  middle: right_finger3_link4
+  ring: right_finger4_link4
+  pinky: right_finger5_link4
+default_qpos: [0.35, 0.25, 0.35, 0.35, 0.30, 0.0, 0.35, 0.35, 0.30, 0.0, 0.35, 0.35, 0.30, 0.0, 0.35, 0.35, 0.30, 0.0, 0.35, 0.35]

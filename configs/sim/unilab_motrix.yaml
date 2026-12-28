@@ -1,0 +1,11 @@
+# Default simulation backend: UniLab[Motrix] via unisim.create_backend("motrix", ...)
+backend: motrix
+sim_dt: 0.002
+control_dt: 0.02
+substeps: 10
+num_envs: 1
+gravity: [0.0, 0.0, -9.81]
+# Future backend switches (supported by UniLab SimBackend contract):
+#   backend: mtxwarp  (CUDA MotrixSim via unilab[mtxwarp])
+#   backend: mujoco   (CPU MuJoCo via unilab[mujoco])
+#   backend: mjwarp   (GPU MuJoCo Warp via unilab[mjwarp])

@@ -1,0 +1,32 @@
+robot_id: allegro
+display_name: "Allegro Hand v4"
+status: reserved
+default_side: right
+supported_modes: [single_right, single_left, bimanual]
+base_body: palm_link
+mjcf_candidates:
+  - "assets/robots/allegro/allegro_right.xml"
+num_actuated_joints: 16
+joint_names:
+  - joint_0.0
+  - joint_1.0
+  - joint_2.0
+  - joint_3.0
+  - joint_4.0
+  - joint_5.0
+  - joint_6.0
+  - joint_7.0
+  - joint_8.0
+  - joint_9.0
+  - joint_10.0
+  - joint_11.0
+  - joint_12.0
+  - joint_13.0
+  - joint_14.0
+  - joint_15.0
+fingertip_bodies:
+  index: link_3.0_tip
+  middle: link_7.0_tip
+  ring: link_11.0_tip
+  thumb: link_15.0_tip
+notes: "Reserved embodiment slot for cross-hand generalization evaluation."

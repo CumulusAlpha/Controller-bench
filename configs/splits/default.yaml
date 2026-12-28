@@ -1,0 +1,8 @@
+# Cross-cutting generalization splits shared across Tracks 1-6
+splits:
+  - id
+  - unseen_object
+  - unseen_grasp
+  - unseen_goal
+  - unseen_composition
+  - physics_shift

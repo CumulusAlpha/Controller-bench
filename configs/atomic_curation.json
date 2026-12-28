@@ -1,0 +1,25 @@
+{
+  "taxonomy_source": "https://motphys.feishu.cn/wiki/N2wZwxxVpi0jH7keTIMcyiManUc#doxcn5ieSbe99olT3cLEcybAMfc",
+  "skills": {
+    "S1": "single_hand_grasp",
+    "S2": "bihand_grasp",
+    "S3": "place_and_release",
+    "S4": "object_relocation",
+    "S5": "in_hand_translation",
+    "S6": "in_hand_rotation",
+    "S7": "grasp_type_transfer",
+    "S8": "bimanual_handover"
+  },
+  "thresholds": {
+    "minimum_segment_s": 0.5,
+    "window_s": 1.0,
+    "stride_s": 0.5,
+    "endpoint_s": 0.1,
+    "max_adjacent_translation_m": 0.06,
+    "max_adjacent_rotation_deg": 45.0,
+    "max_hand_origin_distance_m": 0.2,
+    "min_in_hand_translation_m": 0.025,
+    "max_translation_rotation_deg": 20.0,
+    "min_in_hand_rotation_deg": 35.0
+  }
+}
