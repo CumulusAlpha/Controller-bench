@@ -265,7 +265,7 @@ def curate(args: argparse.Namespace, output: Path, policy: dict, limits: Thresho
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-root", type=Path, default=Path("data"))
+    parser.add_argument("--data-root", type=Path, default=Path("datasets"))
     parser.add_argument("--h2r-suite", type=Path, default=Path.home() / "h2r-bench/suites/set2-v0.0")
     parser.add_argument("--policy", type=Path, default=Path("configs/atomic_curation.json"))
     parser.add_argument("--output", type=Path, required=True, help="new directory for the curation run")

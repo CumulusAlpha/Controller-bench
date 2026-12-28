@@ -16,13 +16,13 @@ H2R 在物理时间上重采样，位置采用线性插值，四元数采用 SLE
 
 ## 生成候选配置
 
-在 `motphys:~/Controller-bench` 执行。已有首轮导入配置放在 `data/processed/h2r_atomic/v1/`。
+在 `motphys:~/Controller-bench` 执行。已有首轮导入配置放在 `datasets/processed/h2r_atomic/v1/`。
 
 ```bash
 cd ~/Controller-bench
 PYTHONPATH="$HOME/h2r-bench/src:$HOME/h2r-bench/packages/h2r-io/src" \
   .venv/bin/python -m controller_bench.data_pipeline.prepare_h2r \
-  --output data/processed/h2r_atomic/v2
+  --output datasets/processed/h2r_atomic/v2
 ```
 
 可用 `--limit-per-skill 2` 每个数据集每项技能抽取两个候选做构建检查。生成目录包含 H2R 独立检出、各来源的 profile、`profiles.jsonl` 和汇总。原始清洗目录、源数据和 H2R checkout 供导入器读取。
@@ -32,10 +32,10 @@ PYTHONPATH="$HOME/h2r-bench/src:$HOME/h2r-bench/packages/h2r-io/src" \
 将 `H2R_MANO_ROOT` 设为包含授权版 `MANO_LEFT.pkl` 和 `MANO_RIGHT.pkl` 的目录，然后在生成的 H2R 检出中运行原生命令。
 
 ```bash
-cd ~/Controller-bench/data/processed/h2r_atomic/v1/h2r-bench
+cd ~/Controller-bench/datasets/processed/h2r_atomic/v1/h2r-bench
 export PYTHONPATH="$PWD/src:$PWD/packages/h2r-io/src"
-export H2R_DEXTERHAND_ROOT="$HOME/Controller-bench/data/raw/dexterhand"
-export H2R_DEXHOI_ROOT="$HOME/Controller-bench/data/raw/dexhoi"
+export H2R_DEXTERHAND_ROOT="$HOME/Controller-bench/datasets/raw/dexterhand"
+export H2R_DEXHOI_ROOT="$HOME/Controller-bench/datasets/raw/dexhoi"
 export H2R_MANO_ROOT=/absolute/path/to/mano/models
 h2r="$HOME/h2r-bench/.venv/bin/h2r-bench"
 

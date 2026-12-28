@@ -7,10 +7,7 @@ __pycache__/
 .ruff_cache/
 
 # Heavy raw/processed datasets, logs & eval artifacts
-data/raw/
-data/h2r_set2/
-data/processed/
-data/logs/
+datasets/
 runs/
 *.mp4
 *.mkv

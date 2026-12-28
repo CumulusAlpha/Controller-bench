@@ -29,6 +29,7 @@ mjwarp = ["unilab[mjwarp]>=1.8.0"]
 # Batch camera rendering & ray perception through UniLab
 render = ["unilab[render]>=1.8.0"]
 ray = ["unilab[ray]>=1.8.0"]
+visualization = ["viser>=1.1.1", "smplx>=0.1.28", "chumpy>=0.70"]
 dev = [
     "pytest>=8.0",
     "ruff>=0.8",
@@ -54,3 +55,6 @@ default = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv.extra-build-dependencies]
+chumpy = ["pip"]

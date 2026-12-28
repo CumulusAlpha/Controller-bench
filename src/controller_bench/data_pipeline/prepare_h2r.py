@@ -254,8 +254,8 @@ def stage(h2r, data, curation, output, limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--h2r", type=Path, default=Path.home() / "h2r-bench")
-    parser.add_argument("--data", type=Path, default=Path("data"))
-    parser.add_argument("--curation", type=Path, default=Path("data/processed/atomic_curation/v1"))
+    parser.add_argument("--data", type=Path, default=Path("datasets"))
+    parser.add_argument("--curation", type=Path, default=Path("datasets/processed/atomic_curation/v1"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--limit-per-skill", type=int)
     args = parser.parse_args()

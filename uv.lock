@@ -144,6 +144,17 @@ wheels = [
 ]
 
 [[package]]
+name = "chumpy"
+version = "0.70"
+source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }
+dependencies = [
+    { name = "scipy", version = "1.17.1", source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }, marker = "python_full_version < '3.12' or (extra == 'extra-16-controller-bench-mjwarp' and extra == 'extra-16-controller-bench-mtxwarp')" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }, marker = "python_full_version >= '3.12' or (extra == 'extra-16-controller-bench-mjwarp' and extra == 'extra-16-controller-bench-mtxwarp')" },
+    { name = "six" },
+]
+sdist = { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/01/f7/865755c8bdb837841938de622e6c8b5cb6b1c933bde3bd3332f0cd4574f1/chumpy-0.70.tar.gz", hash = "sha256:a0275c2018784ca1302875567dc81761f5fd469fab9f3ac0f3e7c39e9180350a", size = 50608, upload-time = "2020-08-26T00:05:32.216Z" }
+
+[[package]]
 name = "click"
 version = "8.5.1"
 source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }
@@ -308,9 +319,15 @@ ray = [
 render = [
     { name = "unilab", extra = ["render"] },
 ]
+visualization = [
+    { name = "chumpy" },
+    { name = "smplx" },
+    { name = "viser" },
+]
 
 [package.metadata]
 requires-dist = [
+    { name = "chumpy", marker = "extra == 'visualization'", specifier = ">=0.70" },
     { name = "hydra-core", specifier = ">=1.3" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "omegaconf", specifier = ">=2.3" },
@@ -320,6 +337,7 @@ requires-dist = [
     { name = "rich", specifier = ">=13.7" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8" },
     { name = "scipy", specifier = ">=1.11" },
+    { name = "smplx", marker = "extra == 'visualization'", specifier = ">=0.1.28" },
     { name = "trimesh", specifier = ">=4.0" },
     { name = "unilab", extras = ["mjwarp"], marker = "extra == 'mjwarp'", specifier = ">=1.8.0" },
     { name = "unilab", extras = ["motrix"], specifier = ">=1.8.0" },
@@ -327,8 +345,9 @@ requires-dist = [
     { name = "unilab", extras = ["mujoco"], marker = "extra == 'mujoco'", specifier = ">=1.8.0" },
     { name = "unilab", extras = ["ray"], marker = "extra == 'ray'", specifier = ">=1.8.0" },
     { name = "unilab", extras = ["render"], marker = "extra == 'render'", specifier = ">=1.8.0" },
+    { name = "viser", marker = "extra == 'visualization'", specifier = ">=1.1.1" },
 ]
-provides-extras = ["mtxwarp", "mujoco", "mjwarp", "render", "ray", "dev"]
+provides-extras = ["mtxwarp", "mujoco", "mjwarp", "render", "ray", "visualization", "dev"]
 
 [[package]]
 name = "cuda-bindings"
@@ -2035,6 +2054,29 @@ source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }
 sdist = { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/70/b3/c19426f783614d625699a4b247faf628ea9ab1db228674491767b417f9e1/setuptools-84.2.1.tar.gz", hash = "sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc", size = 1230289, upload-time = "2026-10-20T19:01:37.742Z" }
 wheels = [
     { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl", hash = "sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2", size = 876263, upload-time = "2026-10-20T19:01:35.678Z" },
+]
+
+[[package]]
+name = "six"
+version = "1.17.0"
+source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }
+sdist = { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/94/e7/b2c673351809dca68a0e064b6af791aa332cf192da575fd474ed7d6f16a2/six-1.17.0.tar.gz", hash = "sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81", size = 34031, upload-time = "2024-12-04T17:35:28.174Z" }
+wheels = [
+    { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl", hash = "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274", size = 11050, upload-time = "2024-12-04T17:35:26.475Z" },
+]
+
+[[package]]
+name = "smplx"
+version = "0.1.28"
+source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }, marker = "python_full_version < '3.12' or (extra == 'extra-16-controller-bench-mjwarp' and extra == 'extra-16-controller-bench-mtxwarp')" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }, marker = "python_full_version >= '3.12' or (extra == 'extra-16-controller-bench-mjwarp' and extra == 'extra-16-controller-bench-mtxwarp')" },
+    { name = "torch" },
+]
+sdist = { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/69/eb/51da17b291fb1221317a1ff65a301fb2cf9c6c0dd87a0caec4cbcd06c1da/smplx-0.1.28.tar.gz", hash = "sha256:c3a1e2c3069cdf7a4b34fd250c2484c8bb1a4fd9c14490da9359af5fbc64fbe6", size = 28500, upload-time = "2021-05-26T12:14:10.194Z" }
+wheels = [
+    { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/c9/33/bd37416aec828e7465652d9e2525fe52de0a29a581f1519cc51a74485091/smplx-0.1.28-py3-none-any.whl", hash = "sha256:e8ff3d278a015c097dc86d44a38475da4ac170042943c84c08eee433629406a7", size = 29903, upload-time = "2021-05-26T12:14:08.641Z" },
 ]
 
 [[package]]

@@ -4,10 +4,10 @@
 
 ```bash
 .venv/bin/python -m controller_bench.data_pipeline.curate_atomic \
-  --output data/processed/atomic_curation/v2
+  --output datasets/processed/atomic_curation/v2
 ```
 
-`--policy` 指定阈值和技能表，默认读 `configs/atomic_curation.json`。`--data-root` 默认是 `data`，`--h2r-suite` 默认指向 `~/h2r-bench/suites/set2-v0.0`。DexterHand 的 metadata 含 pickle，只对来源可信的官方原始下载运行。
+`--policy` 指定阈值和技能表，默认读 `configs/atomic_curation.json`。`--data-root` 默认是 `datasets`，`--h2r-suite` 默认指向 `~/h2r-bench/suites/set2-v0.0`。DexterHand 的 metadata 含 pickle，只对来源可信的官方原始下载运行。
 
 | 输出 | 内容 |
 | --- | --- |
