@@ -36,7 +36,7 @@ cd ~/Controller-bench/datasets/processed/h2r_atomic/v1/h2r-bench
 export PYTHONPATH="$PWD/src:$PWD/packages/h2r-io/src"
 export H2R_DEXTERHAND_ROOT="$HOME/Controller-bench/datasets/raw/dexterhand"
 export H2R_DEXHOI_ROOT="$HOME/Controller-bench/datasets/raw/dexhoi"
-export H2R_MANO_ROOT=/absolute/path/to/mano/models
+export H2R_MANO_ROOT="$PWD/assets/mano/models"
 h2r="$HOME/h2r-bench/.venv/bin/h2r-bench"
 
 "$h2r" preprocess-human-demo suite_version=set2-v0.0 dataset=dexterhand \
