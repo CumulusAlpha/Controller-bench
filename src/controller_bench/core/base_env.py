@@ -14,7 +14,6 @@ from .types import (
     GoalSpec,
     ObjectSpec,
     PerturbationEvent,
-    Pose6D,
     PromptContext,
     RobotConfig,
     SceneSpec,
@@ -76,6 +75,7 @@ class BaseTaskEnv:
             objects=self.build_objects(list(episode.scene.objects)),
             background=self.build_background(episode.scene.background),
             initial_hand_pose=episode.scene.initial_hand_pose,
+            initial_robot_base_pose=episode.scene.initial_robot_base_pose,
             initial_robot_qpos=episode.scene.initial_robot_qpos,
         )
 
@@ -132,8 +132,14 @@ class BaseTaskEnv:
 
     def step(self, action: ActionCmd) -> FullSimState:
         assert self.sim is not None
-        if action.mode == "joint_delta":
+        if action.mode in ("absolute_eef_pose", "delta_eef_pose") or (
+            action.wrist_pose_target is not None and self.sim.robot_config.arm_joint_names
+        ):
+            raise ValueError("End-effector commands require TaskRuntime RobotManager conversion")
+        if action.mode in ("joint_delta", "delta_qpos"):
             cur = self.sim.get_full_state().robot_qpos
+            if self.sim.robot_config.arm_joint_names and len(cur) != len(action.joint_targets):
+                raise ValueError("Arm deltas must cover every actuator")
             targets = [c + d for c, d in zip(cur, action.joint_targets)]
         else:
             targets = action.joint_targets

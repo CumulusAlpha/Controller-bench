@@ -10,23 +10,25 @@ A unified 6-Track benchmark for **Generalist Dexterous Controllers (S0)** and **
 Controller-bench/
 ├── configs/
 │   ├── sim/                 # unilab_motrix.yaml (default), unilab_mtxwarp.yaml
-│   ├── robots/              # wuji_hand_v2.yaml (active), allegro/leap/sharpa.yaml (reserved)
+│   ├── robots/              # wuji_hand_v2.yaml, ur5e_wuji.yaml, allegro/leap/sharpa.yaml (reserved)
 │   └── splits/              # Cross-cutting generalization splits (id, unseen_*, physics_shift)
 ├── assets/                  # Shared robot/primitive/tool/grasp assets
 ├── data/                    # (git-ignored) raw datasets + processed Track datasets + logs
 ├── src/controller_bench/
 │   ├── core/                # Taxonomy, schemas, MJCF scene composer, UniLabSimWrapper, BaseTaskEnv
 │   ├── adapters/            # Anti-leakage ObsFilter, GoalFormatter, In-process & Unix Socket S0 API, Agent API
-│   ├── runners/             # Closed-loop S0Runner (single-goal, non-reset chains, mid-episode events)
+│   ├── tasks/               # Track 4–6 task plugin API and registry (empty by default)
+│   ├── runtime/             # Manager lifecycle, Agent plans, filtered S0 execution and online checks
+│   ├── runners/             # Track 1–3 S0Runner and Track 4–6 task preparation and evaluation
 │   ├── metrics/             # Stratified aggregators (Skill, Split, Chain K, Robustness AUC) & Markdown reports
 │   └── data_pipeline/       # Unified loaders for DexterHand, DexHOI, and h2r-bench set2-v0.0
 ├── tracks/
 │   ├── track1_atomic/                  # [Active] prepare_dataset.py + eval.py
 │   ├── track2_compositional/           # [Active] prepare_dataset.py + eval.py
 │   ├── track3_interactive_robustness/  # [Active] prepare_dataset.py + eval.py
-│   ├── track4_language_atomic/         # [Reserved] Language + Oracle-LLM Gap (hooks in BaseTaskEnv)
-│   ├── track5_functional/              # [Reserved] Functional scenes & checkers (hooks in BaseTaskEnv)
-│   └── track6_video_conditioned/       # [Reserved] Human video -> Track 5 scene reuse (hooks in BaseTaskEnv)
+│   ├── track4_language_atomic/         # [Plugin] Language-conditioned atomic goals
+│   ├── track5_functional/              # [Plugin] Language-conditioned functional checks
+│   └── track6_video_conditioned/       # [Plugin] Video prompts with shared functional checks
 ├── baselines/               # Example out-of-process Unix socket S0 worker
 └── tests/                   # Contract, anti-leakage, IPC, and UniLab[Motrix] integration tests
 ```
@@ -41,11 +43,13 @@ Controller-bench/
 3. **Dual-Mode S0 Controller Integration**:
    - **Mode A (In-process Python)**: subclass `S0Controller` for fast local iteration.
    - **Mode B (Out-of-process Unix Socket)**: connect external S0 policies in isolated virtualenvs/containers over `AF_UNIX` using the stdlib-only `wire_protocol.py` (see `baselines/socket_worker_example.py`).
-4. **Future-Ready `BaseTaskEnv` Hooks (Tracks 4–6 & Multi-Hand)**:
-   - `BackgroundSpec` (`empty`, `tabletop`, `workbench`, `kitchen`, `lab`, custom MJCF + static/articulated props + distractors + cameras)
+4. **[Manager-based task plugins for Tracks 4–6](docs/task_managers.md)**
+   - Load a trusted Python task module explicitly with `--task-module` for both preparation and evaluation. No production tasks are bundled.
+   - `BackgroundSpec` supplies scene configuration to the existing backend.
    - `PromptContext` (`language_instruction`, `demo_video_path`, `functional_checker_id`)
    - `check_functional_success()` + `@register_functional_checker(...)`
    - Default embodiment: **Wuji Hand 2** (`configs/robots/wuji_hand_v2.yaml`), with reserved configs for **Allegro**, **LEAP**, and **Sharpa Wave**.
+   - [Arm and hand actions](docs/arm_actions.md) support joint and end-effector commands with the optional UR5e + Wuji model.
 
 ---
 

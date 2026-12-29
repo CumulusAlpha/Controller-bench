@@ -1,8 +1,7 @@
-# Track 5 — Functional Manipulation (Reserved)
+# Track 5 — Functional Manipulation
 
-Evaluates functional tool-use and assembly tasks (~12 scenes on Wuji Hand 2: hammer, screwdriver, tweezers, lock, peg-in-hole, etc.) with physics-grounded functional predicates.
+The agent receives the language prompt. A registered functional checker evaluates the simulated state.
 
-Reserved core hooks already wired in `BaseTaskEnv`:
-- `BackgroundSpec.mjcf_path` / `static_props` / `articulated_fixtures` / `cameras`
-- `PromptContext.functional_checker_id` + `@register_functional_checker(...)`
-- `BaseTaskEnv.check_functional_success(state)`
+Use `cbench prepare track5 --list-tasks --task-module <module>` to discover tasks.
+See the [shared manager architecture and CLI](../../docs/task_managers.md) for plugin registration, evaluation and reporting.
+The production registry is empty until a plugin is loaded.

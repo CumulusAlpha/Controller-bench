@@ -1,0 +1,95 @@
+"""Seeded task preparation and reporting shared by the three Part II tracks."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from statistics import fmean
+from typing import Any
+
+from ..adapters import BaseAgent, OracleAgent, S0Controller
+from ..core.base_env import BaseTaskEnv
+from ..core.base_track import BaseDatasetBuilder, BaseTrackEvaluator
+from ..core.taxonomy import TrackId
+from ..core.types import EpisodeSpec
+from ..runtime.managers import DescManager, SceneManager
+from ..runtime.runtime import TaskRuntime
+from ..tasks import get_task, list_tasks
+
+
+class TaskDatasetBuilder(BaseDatasetBuilder):
+    def __init__(self, track: TrackId):
+        self.track_id = track
+
+    def build(
+        self,
+        *,
+        task_id: str,
+        seed: int = 0,
+        num_episodes: int = 1,
+        demo_video_path: str | None = None,
+    ) -> list[EpisodeSpec]:
+        if task_id not in list_tasks(self.track_id):
+            raise ValueError(f"Unknown task {task_id!r} for {self.track_id.value}")
+        if num_episodes < 1:
+            raise ValueError("num_episodes must be positive")
+        episodes = []
+        seen = set()
+        for current in range(seed, seed + num_episodes):
+            task = get_task(task_id)
+            episode = task.build_episode(self.track_id, seed=current, demo_video_path=demo_video_path)
+            if episode.track != self.track_id or episode.episode_id in seen:
+                raise ValueError("Task returned a mismatched track or duplicate episode ID")
+            if any(goal.skill not in task.available_skills for goal in episode.goals):
+                raise ValueError(f"Undeclared oracle skill for task {task_id!r}")
+            seen.add(episode.episode_id)
+            episode.metadata.update(task_id=task_id, seed=current)
+            SceneManager().configure(episode)
+            DescManager().configure(episode)
+            episodes.append(episode)
+        return episodes
+
+
+def _summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
+    scored = [r for r in results if r["status"] == "ok"]
+    return {
+        "count": len(results),
+        "incomplete": len(results) - len(scored),
+        "api_validity": fmean(r["api_valid"] for r in results),
+        "success_rate": fmean(r["success"] for r in scored) if scored else None,
+        "mean_score_0_100": fmean(r["score_0_100"] for r in scored) if scored else None,
+    }
+
+
+class TaskEvaluator(BaseTrackEvaluator):
+    def __init__(self, track: TrackId):
+        self.track_id = track
+
+    def evaluate(
+        self,
+        episodes: list[EpisodeSpec],
+        controller: S0Controller,
+        *,
+        agent: BaseAgent | None = None,
+        backend_type: str = "motrix",
+        max_steps: int | None = None,
+    ) -> dict[str, Any]:
+        if not episodes or any(ep.track != self.track_id for ep in episodes):
+            raise ValueError(f"Expected a nonempty {self.track_id.value} dataset")
+        runtime = TaskRuntime(BaseTaskEnv(backend_type=backend_type))
+        results = []
+        by_task = defaultdict(list)
+        for episode in episodes:
+            row = runtime.run_episode(episode, controller, agent=agent, max_steps=max_steps)
+            results.append(row)
+            by_task[row["task_id"]].append(row)
+
+        return {
+            **self.make_header(controller.manifest, self.track_id, len(results)),
+            "agent": type(agent).__name__ if agent is not None else OracleAgent.__name__,
+            "sim_backend": f"unilab[{backend_type}]",
+            "summary": {
+                "overall": _summarize(results),
+                "by_task": {name: _summarize(rows) for name, rows in by_task.items()},
+            },
+            "episodes": results,
+        }

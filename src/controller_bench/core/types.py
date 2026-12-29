@@ -106,6 +106,11 @@ class RobotConfig(BaseModel):
     supported_modes: list[str] = Field(default_factory=lambda: ["single_right"])
     base_body: str = "right_palm_link"
     mjcf_candidates: list[str] = Field(default_factory=list)
+    # Explicit partitions, independent of the simulator actuator order.
+    arm_joint_names: list[str] = Field(default_factory=list)
+    hand_joint_names: list[str] = Field(default_factory=list)
+    eef_body: str | None = None
+    eef_bias_compensation: bool = False
     wrist_camera: str | None = None
     num_actuated_joints: int = 20
     joint_names: list[str] = Field(default_factory=list)
@@ -125,6 +130,7 @@ class SceneSpec(BaseModel):
         default_factory=lambda: Pose6D(pos=[0.0, 0.0, 0.25], quat_wxyz=[1.0, 0.0, 0.0, 0.0])
     )
     initial_robot_qpos: list[float] | None = None
+    initial_robot_base_pose: Pose6D | None = None
 
 
 class GoalSpec(BaseModel):
@@ -222,11 +228,14 @@ class ObsPacket(BaseModel):
 
 
 class ActionCmd(BaseModel):
-    """Control command returned by an S0 controller."""
+    """S0 command. EEF modes pack world xyz, two rotation columns and hand targets."""
 
     joint_targets: list[float]
     wrist_pose_target: Pose6D | None = None
-    mode: Literal["joint_position", "joint_delta", "torque"] = "joint_position"
+    mode: Literal[
+        "joint_position", "joint_delta", "torque",
+        "absolute_qpos", "delta_qpos", "absolute_eef_pose", "delta_eef_pose",
+    ] = "joint_position"
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
