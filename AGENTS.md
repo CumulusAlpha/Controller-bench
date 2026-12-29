@@ -38,6 +38,10 @@ eval    → TaskEvaluator → TaskRuntime
 
 可直接查看测试模块中的 [`TipBlockTask` 和 `SeatBlockTask`](tests/fixtures/task_plugin.py)。前者展示 Track 4 的单目标定义，后者展示 Track 5/6 的配对构建、功能判据和阶段分。
 
+## 每项任务都要提供脚本策略
+
+新增任务时，同时交付对应的 `ScriptPolicy`、可直接运行的 `scripts/run_<task>_demo.py` 和成功判据测试。参考 Wuji Bench 的 `thirdparty/wuji-bench/scripts/run_d01_1_demo.py`。同一物理任务的 Track 5/6 可复用策略。策略遵守 S0 的 reset、观测和动作协议，通过真实控制命令完成任务，不可改写状态、施加额外外力或读取私有判据。演示要能指定 seed、输出目录并保存评测结果。用同一套判据在 Motrix 上验证脚本正例和静置反例，记录可达范围及局限。入口示例见 `scripts/run_hammer_nail_demo.py`。
+
 ## 4. 定义评分和观测
 
 - `extract_signals(state, env)` 从最新物理状态生成布尔值或有限数值。先检查物体、速度或接触信号是否可用。必要观测缺失时，省略对应信号，让成功或失败谓词直接索引该键。评测器可据此把缺测回合标记为 `incomplete`。用零、默认位姿或 `False` 填补缺测会影响评分。
@@ -50,7 +54,8 @@ eval    → TaskEvaluator → TaskRuntime
 | 任务需求 | 配置和控制方式 |
 | --- | --- |
 | 固定手掌的手内操作 | 默认 `SceneSpec(robot_id="wuji_hand_v2", hand_mode="single_right")`，20 个手指关节 |
-| 机械臂带手掌移动的操作 | `SceneSpec(robot_id="ur5e_wuji", hand_mode="single_right")`，6 个臂关节和 20 个手指关节。评测机需要 UR5e + Wuji 的 MJCF 及其网格 |
+| UR5e + Wuji Hand 2.2 右手 | `SceneSpec(robot_id="ur5e_wuji2", hand_mode="single_right")`。用 `WUJI2_MODEL_DIR` 指向 hand2_2，核对模型名 `wujihand2_2-right` 和实际关节名称，参阅 [锤钉任务](docs/hammer_nail.md) |
+| 旧版臂手兼容配置 | `SceneSpec(robot_id="ur5e_wuji", hand_mode="single_right")`，6 个臂关节和 20 个手指关节。评测机需要 UR5e + Wuji 的 MJCF 及其网格 |
 
 使用 UR5e 时，可省略 `initial_robot_qpos` 采用配置默认值。显式设置时使用全部 26 个执行器的实际顺序。用 `initial_robot_base_pose` 调整底座，手掌位置由关节构型决定。S0 从 `episode_meta["action_schema"]` 读取动作名称、维度和顺序。关节模式为 26 维，末端模式为 29 维（世界坐标 XYZ + Rot6D + 20 个手指关节），末端动作在仿真执行侧转换为臂关节目标。Floating Wrist 和 Franka 目前属于扩展方向。详见[臂手动作协议](docs/arm_actions.md)。
 

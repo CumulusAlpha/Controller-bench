@@ -12,7 +12,7 @@ import unisim
 from unisim.dr.types import TensorResetRandomizationPayload
 from unisim.scene import SceneCfg
 
-from .arm_ik import MotrixArmIK
+from .arm_ik import ArmKinematics
 from .scene import compose_scene_mjcf
 from .types import FullSimState, Pose6D, RobotConfig, SceneSpec
 
@@ -62,7 +62,7 @@ class UniLabSimWrapper:
         self.actuator_joint_names = list(self.backend.get_actuator_joint_names())
         self.num_actuators = int(self.backend.num_actuators)
         self.ctrl_low, self.ctrl_high = self._resolve_ctrl_limits()
-        self._arm_ik: MotrixArmIK | None = None
+        self._arm_ik: ArmKinematics | None = None
         self._reset_complete = False
         self._arm_indices: list[int] = []
         if self.robot_config.arm_joint_names:
@@ -80,7 +80,9 @@ class UniLabSimWrapper:
         # Bind body poses for robot palm, fingertips, and manipulated objects
         self.object_names = [o.name for o in scene_spec.objects]
         self.eef_body = self.robot_config.eef_body or self.robot_config.base_body
-        self.tracked_body_names = [self.eef_body]
+        if self._arm_indices and backend_type == "motrix":
+            self._arm_ik = ArmKinematics(self.backend, self.mjcf_path, self.robot_config)
+        self.tracked_body_names = list(self._arm_ik.body_names) if self._arm_ik else [self.eef_body]
         for tip_body in self.robot_config.fingertip_bodies.values():
             if self._has_body(tip_body) and tip_body not in self.tracked_body_names:
                 self.tracked_body_names.append(tip_body)
@@ -94,6 +96,10 @@ class UniLabSimWrapper:
         self._robot_qpos_idx = self._resolve_robot_qpos_indices()
         self._robot_qvel_idx = self._resolve_robot_qvel_indices()
         self._object_free_slices = self._resolve_object_free_slices()
+        self._slides = {
+            obj.name: int(self.backend.get_joint_state_qvel_indices([f"{obj.name}_slide"])[0])
+            for obj in scene_spec.objects if obj.vertical_slide
+        }
 
         self._default_qpos = np.asarray(self.backend.get_default_qpos(), dtype=np.float32)
         self._default_qvel = np.asarray(self.backend.get_init_qvel(), dtype=np.float32)
@@ -104,23 +110,19 @@ class UniLabSimWrapper:
         """Return arm-only values in configured joint order, without stepping the scene."""
         if not self._arm_indices:
             raise ValueError("No arm configured for end-effector control")
-        if self.backend_type != "motrix":
+        if self._arm_ik is None:
             raise NotImplementedError("End-effector IK requires the Motrix CPU backend")
         if len(robot_qpos) != self.num_actuators or not np.isfinite(robot_qpos).all():
             raise ValueError("Expected a finite full actuator vector as the IK seed")
         if not self._reset_complete:
             raise RuntimeError("Reset the simulation before requesting IK")
-        if self._arm_ik is None:
-            self._arm_ik = MotrixArmIK(self.backend.model, self.eef_body, self.robot_config.arm_joint_names)
         indices = self._arm_indices
-        solution = self._arm_ik.solve(target, np.asarray(robot_qpos)[indices])
-        if self.robot_config.eef_bias_compensation:
-            # Offset the position servo setpoints by the current generalized bias / Kp.
-            # Only the live, stepped SceneData carries the Motrix dynamics terms.
-            kp = np.asarray(self.backend.get_actuator_gains()[0])[indices]
-            if not np.isfinite(kp).all() or np.any(kp <= 0):
-                raise ValueError("EEF bias compensation requires positive position gains")
-            solution = solution + self._arm_ik.bias_force(self.backend.data) / kp
+        pose = self._body_pose_source.pose_view()
+        n = len(self._arm_ik.body_names)
+        solution = self._arm_ik.solve(
+            self.backend, target, np.asarray(robot_qpos)[indices],
+            pose.pos_w[0, :n].cpu().numpy(), pose.quat_w[0, :n].cpu().numpy(), indices,
+        )
         if not np.isfinite(solution).all():
             raise ValueError("Nonfinite arm setpoint")
         if np.any(solution < self.ctrl_low[indices]) or np.any(solution > self.ctrl_high[indices]):
@@ -175,11 +177,17 @@ class UniLabSimWrapper:
         nv = int(sv["qvel"].shape[1])
         robot_nq = len(self._robot_qpos_idx)
         robot_nv = len(self._robot_qvel_idx)
-        for i, name in enumerate(self.object_names):
-            q_start = robot_nq + i * 7
-            v_start = robot_nv + i * 6
+        q_start, v_start = robot_nq, robot_nv
+        for obj in self.scene_spec.objects:
+            if obj.vertical_slide:
+                q_start += 1
+                v_start += 1
+                continue
+            name = obj.name
             if q_start + 7 <= nq and v_start + 6 <= nv:
                 slices[name] = (q_start, v_start)
+            q_start += 7
+            v_start += 6
         return slices
 
     def reset(
@@ -225,6 +233,8 @@ class UniLabSimWrapper:
         )
         # Forward kinematics settle without advancing time
         self.backend.step_tensor(torch.from_numpy(qpos[:, self._robot_qpos_idx]), nsteps=1)
+        if self._arm_ik is not None:
+            self._arm_ik.reset(self.backend)
         self._reset_complete = True
         return self.get_full_state(env_idx=0)
 
@@ -359,6 +369,10 @@ class UniLabSimWrapper:
                     pos=qpos[qs : qs + 3].tolist(),
                     quat_wxyz=qpos[qs + 3 : qs + 7].tolist(),
                 )
+            if name in self._slides:
+                # A world-Z prismatic joint has no lateral or rotational DOFs.
+                obj_linvels[name] = [0.0, 0.0, -float(qvel[self._slides[name]])]
+                obj_angvels[name] = [0.0, 0.0, 0.0]
             if name in self._object_free_slices:
                 _, vs = self._object_free_slices[name]
                 obj_linvels[name] = qvel[vs : vs + 3].tolist()

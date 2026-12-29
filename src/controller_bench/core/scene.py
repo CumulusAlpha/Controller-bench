@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -106,10 +107,33 @@ def _build_fallback_hand_elements(
     return [], palm, actuators
 
 
-def _inline_hand_attachment(root: ET.Element, model_dir: Path) -> None:
+def resolve_wuji2_right() -> Path:
+    """Wuji Bench Hand 2.2 asset root. Never fall back to the legacy attachment."""
+    configured = os.environ.get("WUJI2_MODEL_DIR")
+    roots = (
+        [Path(configured).expanduser()]
+        if configured
+        else [
+            REPO_ROOT / "assets/robots/wuji2/hand2_2",
+            REPO_ROOT
+            / "thirdparty/wuji-bench/src/wuji_bench/assets/robots/wuji-description/hand2/hand2_2",
+            Path.home() / "wuji-bench/src/wuji_bench/assets/robots/wuji-description/hand2/hand2_2",
+            Path.home() / "wuji_bench_assets/robots/wuji2/hand2_2",
+        ]
+    )
+    for directory in roots:
+        path = directory / "body/mjcf/right.xml"
+        if path.is_file():
+            return path.resolve()
+    raise FileNotFoundError("Set WUJI2_MODEL_DIR to the Wuji Hand 2.2 hand2_2 directory")
+
+
+def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfig) -> None:
     """Expose a mounted hand to UniSim's XML joint inventory while preserving its frames."""
     mount = root.find(".//attach/..")
     if mount is None:
+        if robot.mounted_hand_model:
+            raise ValueError("Wuji2 requires a UR5e hand attachment frame")
         return
     if len(root.findall(".//attach")) != 1:
         raise ValueError("Expected a single mounted hand")
@@ -118,12 +142,54 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path) -> None:
     model = root.find(f"asset/model[@name='{attach.attrib['model']}']")
     if model is None or not model.get("file"):
         raise ValueError("Mounted hand requires a named MJCF model asset")
-    hand_path = (model_dir / model.attrib["file"]).resolve()
+    if robot.mounted_hand_model:
+        hand_path = resolve_wuji2_right()
+        attach.set("body", "r_mount")
+        attach.set("prefix", "wuji2:")
+    else:
+        hand_path = (model_dir / model.attrib["file"]).resolve()
     hand = ET.parse(hand_path).getroot()
     palm = hand.find(f"worldbody/body[@name='{attach.attrib['body']}']")
     if palm is None:
         raise ValueError(f"Missing hand root in {hand_path}")
     prefix = attach.get("prefix", "")
+    if robot.mounted_hand_model:
+        if hand.get("model") != robot.mounted_hand_model:
+            raise ValueError(f"Expected {robot.mounted_hand_model} at {hand_path}")
+        # Bolt the Hand 2.2 base directly to the UR flange. The vendor arm
+        # includes a separate legacy docking body, inertia and collision mesh.
+        wrist = root.find(".//body[@name='wrist_3_link']")
+        if wrist is None:
+            raise ValueError("UR5e wrist_3_link is required for Wuji2")
+        flange = wrist.find("site[@name='attachment_site']")
+        docking = wrist.find("frame/body[@name='wuji_mount']/..")
+        if flange is None or docking is None:
+            raise ValueError("Expected a UR5e flange and removable docking frame")
+        wrist.remove(docking)
+        flange.set("rgba","0 0 0 0")
+        for mesh in asset.findall("mesh[@name='wuji_docking_mesh']"):
+            asset.remove(mesh)
+        # Local -Z of Wuji2 follows the positive Y axis of wrist_3_link.
+        palm.set("pos",flange.attrib["pos"])
+        palm.set("quat","0.7071067812 0.7071067812 0 0")
+        for geom in palm.iter("geom"):
+            if geom.get("group") == "2":
+                geom.set("rgba", "0 0 0 0")
+                geom.set("friction", "0.95 0.008 0.0002")
+                geom.set("solref", "0.004 1")
+                geom.set("solimp", "0.95 0.99 0.001")
+        for material in hand.findall("asset/material"):
+            # Motrix ignores the MuJoCo specular/shininess attributes.
+            for key in ("specular", "shininess"):
+                material.attrib.pop(key, None)
+        contact = ET.SubElement(root, "contact")
+        for exclude in hand.findall("contact/exclude"):
+            ET.SubElement(
+                contact,
+                "exclude",
+                body1=prefix + exclude.attrib["body1"],
+                body2=prefix + exclude.attrib["body2"],
+            )
     # Hand assets and joint references share the attachment namespace.
     for node in hand.iter():
         for key in ("name", "mesh", "joint", "material", "class", "childclass"):
@@ -131,6 +197,11 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path) -> None:
                 node.set(key, prefix + node.attrib[key])
     compiler = hand.find("compiler")
     mesh_dir = hand_path.parent / (compiler.get("meshdir", "") if compiler is not None else "")
+    if robot.mounted_hand_model and not mesh_dir.is_dir():
+        # Wuji Bench source trees store the vendor mesh bundle separately.
+        bundle = next((a for a in hand_path.parents if a.name == "assets"), None)
+        if bundle is not None:
+            mesh_dir = bundle / "meshes/robots/wuji2/right"
     asset.remove(model)
     for child in hand.findall("asset/*"):
         if child.tag == "mesh" and "file" in child.attrib:
@@ -145,8 +216,11 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path) -> None:
         if parent is None:
             parent = ET.SubElement(root, "default")
         parent.append(defaults)
-    mount.remove(attach)
-    mount.append(palm)
+    if robot.mounted_hand_model:
+        wrist.append(palm)
+    else:
+        mount.remove(attach)
+        mount.append(palm)
     actuators = root.find("actuator")
     if actuators is None:
         raise ValueError("Arm model must declare its actuators")
@@ -157,6 +231,8 @@ def _load_robot_elements(
     robot: RobotConfig,
     hand_pose: Pose6D,
     base_pose: Pose6D | None = None,
+    *,
+    contacts: ET.Element,
 ) -> tuple[list[ET.Element], ET.Element, list[ET.Element], list[ET.Element]]:
     """Extract assets, root body, defaults, and actuators from a real robot MJCF (e.g. Wuji Hand 2)."""
     mjcf_path = resolve_robot_mjcf(robot)
@@ -169,7 +245,9 @@ def _load_robot_elements(
     tree = ET.parse(mjcf_path)
     root = tree.getroot()
     if robot.arm_joint_names:
-        _inline_hand_attachment(root, mjcf_path.parent)
+        _inline_hand_attachment(root, mjcf_path.parent, robot)
+        if robot.mounted_hand_model:
+            contacts.extend(root.findall("contact/exclude"))
     compiler = root.find("compiler")
     meshdir = Path(compiler.get("meshdir", "")) if compiler is not None else Path("")
     mesh_base = (mjcf_path.parent / meshdir).resolve()
@@ -310,6 +388,7 @@ def build_background_elements(bg: BackgroundSpec) -> tuple[list[ET.Element], lis
                 pos=_fmt_vec(pos),
                 size=_fmt_vec(size),
                 rgba=_fmt_vec(rgba),
+                **({"contype":"0","conaffinity":"0"} if prop.get("visual_only") else {}),
             )
         )
 
@@ -329,7 +408,7 @@ def build_background_elements(bg: BackgroundSpec) -> tuple[list[ET.Element], lis
 
 
 def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]:
-    """Build a 6-DOF free rigid object body."""
+    """Build a free or vertically guided body, optionally with compound geometry."""
     assets: list[ET.Element] = []
     body = ET.Element(
         "body",
@@ -337,7 +416,57 @@ def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]
         pos=_fmt_vec(obj.initial_pose.pos),
         quat=_fmt_vec(obj.initial_pose.quat_wxyz),
     )
-    ET.SubElement(body, "freejoint", name=f"{obj.name}_freejoint")
+    if guide := obj.vertical_slide:
+        # Counterbalance guided fixtures to avoid creep from soft dry friction at rest.
+        body.set("gravcomp", "1")
+        if obj.initial_pose.quat_wxyz != [1, 0, 0, 0]:
+            raise ValueError("Vertical guides require an unrotated body frame")
+        ET.SubElement(
+            body,
+            "joint",
+            name=f"{obj.name}_slide",
+            type="slide",
+            axis="0 0 -1",
+            limited="true",
+            solreflimit="0.004 1",
+            range=f"0 {guide.travel_m}",
+            damping=str(guide.damping),
+            frictionloss=str(guide.friction_n),
+        )
+    else:
+        ET.SubElement(body, "freejoint", name=f"{obj.name}_freejoint")
+
+    if obj.parts:
+        if abs(sum(part.mass_fraction for part in obj.parts) - 1) > 1e-6:
+            raise ValueError("Object mass fractions must sum to one")
+        for part in obj.parts:
+            name = f"{obj.name}_{part.name}"
+            geom = ET.SubElement(
+                body,
+                "geom",
+                name=name,
+                type=part.shape,
+                pos=_fmt_vec(part.pose.pos),
+                quat=_fmt_vec(part.pose.quat_wxyz),
+                mass=str(part.mass_fraction * obj.mass),
+                rgba=_fmt_vec(part.rgba),
+                contype=str(part.contype),
+                conaffinity=str(part.conaffinity),
+                friction=_fmt_vec(obj.friction),
+            )
+            if part.contact_time_s is not None:
+                # Avoid tunnelling through thin features during tool impacts.
+                geom.set("solref", f"{part.contact_time_s} 1")
+                geom.set("priority", "1")
+            if part.shape == "mesh":
+                if not part.mesh_path:
+                    raise ValueError(f"Missing mesh path for {name}")
+                path = (REPO_ROOT / part.mesh_path).resolve(strict=True)
+                assets.append(ET.Element("mesh", name=name, file=str(path)))
+                geom.set("mesh", name)
+            else:
+                geom.set("size", _fmt_vec(part.size))
+        return assets, body
 
     geom_type = obj.geometry_type
     size = obj.size
@@ -402,8 +531,9 @@ def compose_scene_mjcf(
         tolerance="1e-8",
     )
 
+    contacts = ET.Element("contact")
     robot_assets, palm_body, robot_acts, robot_defaults = _load_robot_elements(
-        robot, scene_spec.initial_hand_pose, scene_spec.initial_robot_base_pose
+        robot, scene_spec.initial_hand_pose, scene_spec.initial_robot_base_pose, contacts=contacts
     )
     for d in robot_defaults:
         mj.append(d)
@@ -418,6 +548,15 @@ def compose_scene_mjcf(
     for w in bg_world:
         wb_el.append(w)
 
+    if robot.arm_joint_names:
+        # A terminal site's world Jacobian covers the whole branch, including
+        # bodies below MJCF frames. Sites have neither mass nor collisions.
+        for body in palm_body.iter("body"):
+            if body.get("name") == robot.eef_body or body.find(".//body") is None:
+                ET.SubElement(
+                    body, "site", name="cbench_ik_" + body.attrib["name"],
+                    pos="0 0 0", size="0.001", rgba="0 0 0 0",
+                )
     wb_el.append(palm_body)
 
     for obj in scene_spec.objects:
@@ -425,6 +564,9 @@ def compose_scene_mjcf(
         for a in obj_assets:
             asset_el.append(a)
         wb_el.append(obj_body)
+
+    if len(contacts):
+        mj.append(contacts)
 
     for a in robot_acts:
         act_el.append(a)

@@ -6,7 +6,13 @@ import argparse
 from importlib import import_module
 from pathlib import Path
 
-from ..adapters import BaseAgent, build_builtin_controller
+from ..adapters import (
+    BaseAgent,
+    S0Controller,
+    ToolAgent,
+    ToolOptions,
+    build_builtin_controller,
+)
 from ..core.registry import REPO_ROOT
 from ..core.taxonomy import TrackId
 from ..tasks import list_tasks
@@ -69,17 +75,59 @@ def prepare(track: TrackId) -> None:
     print(f"Saved {len(episodes)} episodes to {path}")
 
 
+def _build_controller(spec: str, socket_path: str | None) -> S0Controller:
+    """Load a built-in, trusted ``module:Class``, or socket controller."""
+    if socket_path or ":" not in spec:
+        return build_builtin_controller(spec, socket_path=socket_path)
+    module_name, _, class_name = spec.partition(":")
+    if not module_name or not class_name:
+        raise ValueError("Use --controller hold, reactive, or module:Class")
+    cls = getattr(import_module(module_name), class_name, None)
+    if cls is None:
+        raise ValueError(f"Controller class {class_name!r} was not found in {module_name!r}")
+    controller = cls()
+    if not isinstance(controller, S0Controller):
+        raise TypeError(f"Controller {spec!r} must implement S0Controller")
+    return controller
+
+
 def evaluate(track: TrackId) -> None:
     parser = _parser(track)
     parser.add_argument("--dataset", type=Path, default=_dataset_dir(track) / "dataset.json")
     parser.add_argument("--agent", default="oracle", help="oracle or module:AgentClass")
+    parser.add_argument("--tool-mode", choices=["s0", "ik"], help="Run an agent-driven tool loop")
+    parser.add_argument("--agent-observation", choices=["proprio", "state", "vision"])
+    parser.add_argument("--max-turns", type=int)
+    parser.add_argument("--max-tools-per-turn", type=int)
+    parser.add_argument("--max-tool-steps", type=int)
     parser.add_argument("--controller", default="hold")
     parser.add_argument("--socket")
     parser.add_argument("--backend", default="motrix")
     parser.add_argument("--max-episodes", type=int)
     parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--closed-loop", action="store_true", help="Enable periodic Agent feedback windows")
+    parser.add_argument("--feedback-interval", type=int, help="Control steps between feedback windows")
+    parser.add_argument("--single-pass", action="store_true", help="Require one instrumented planning request")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "runs" / track.value)
     args = _parse(parser, track)
+    options = None
+    budgets = {key: getattr(args, key) for key in ("max_turns", "max_tools_per_turn", "max_tool_steps")
+               if getattr(args, key) is not None}
+    if args.tool_mode:
+        if args.closed_loop or args.feedback_interval is not None:
+            parser.error("Tool mode cannot use fixed feedback windows")
+        if args.tool_mode == "ik" and (args.socket or args.controller != "hold"):
+            parser.error("IK mode does not use an S0 controller or socket")
+        try:
+            options = ToolOptions(args.tool_mode, args.agent_observation or "proprio", **budgets)
+        except ValueError as exc:
+            parser.error(str(exc))
+    elif budgets or args.agent_observation:
+        parser.error("Tool options require --tool-mode ik or s0")
+    if args.closed_loop and args.single_pass:
+        parser.error("--closed-loop and --single-pass are mutually exclusive")
+    if args.closed_loop and (not args.feedback_interval or args.feedback_interval < 1):
+        parser.error("--closed-loop requires a positive --feedback-interval")
     agent = None
     if args.agent != "oracle":
         module, sep, name = args.agent.partition(":")
@@ -89,6 +137,8 @@ def evaluate(track: TrackId) -> None:
         if not isinstance(agent, BaseAgent):
             parser.error("Agent must implement BaseAgent")
 
+    if bool(options) != isinstance(agent, ToolAgent):
+        parser.error("Select both --tool-mode ik|s0 and --agent module:ToolAgentClass")
     meta, episodes = TaskDatasetBuilder.load_dataset(args.dataset)
     if meta.get("track") != track.value:
         parser.error(f"Expected a {track.value} dataset")
@@ -98,12 +148,24 @@ def evaluate(track: TrackId) -> None:
         episodes = episodes[: args.max_episodes]
 
     evaluator = TaskEvaluator(track)
-    controller = build_builtin_controller(args.controller, socket_path=args.socket)
+    try:
+        controller = _build_controller(args.controller, args.socket)
+    except (ImportError, AttributeError, TypeError, ValueError) as error:
+        parser.error(str(error))
     try:
         report = evaluator.evaluate(
-            episodes, controller, agent=agent, backend_type=args.backend, max_steps=args.max_steps
+            episodes,
+            controller,
+            agent=agent,
+            backend_type=args.backend,
+            max_steps=args.max_steps,
+            closed_loop=args.closed_loop,
+            feedback_interval=args.feedback_interval,
+            single_pass=args.single_pass,
+            tool_options=options,
         )
     finally:
         controller.close()
     print(report["summary"]["overall"])
+    print(report["agent_s0_metrics"])
     print(*evaluator.save_report(report, args.output_dir), sep="\n")

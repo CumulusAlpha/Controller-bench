@@ -21,6 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+tool-vision = ["Pillow>=10", "imageio>=2.34", "imageio-ffmpeg>=0.5", "mujoco>=3.2"]
 # GPU-accelerated MotrixSim (Linux x86-64 NVIDIA CUDA)
 mtxwarp = ["unilab[mtxwarp]>=1.8.0"]
 # Optional MuJoCo CPU/Warp backends through UniLab

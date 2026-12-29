@@ -147,6 +147,48 @@ def format_markdown_report(report: dict[str, Any]) -> str:
     lines.append(f"- **Episodes Evaluated**: `{report.get('num_episodes', 0)}`")
     lines.append("")
 
+    agent_metrics = report.get("agent_s0_metrics")
+    if agent_metrics:
+        lines.append("## Track 4–6 Agent/S0 Metrics")
+        lines.append("")
+        lines.append("| Metric | Value | Valid denominator |")
+        lines.append("| --- | ---: | ---: |")
+        metric_rows = (
+            ("Success Rate", "success_rate", "N"),
+            ("Functional Progress", "functional_progress", "functional_progress_N"),
+            ("Functional Progress on failures", "failed_functional_progress", "functional_failure_N"),
+            ("Total Tokens", "total_tokens", "total_tokens_valid_N"),
+            ("Cumulative tokens", "total_tokens_sum", "total_tokens_valid_N"),
+            ("Tokens per Success", "tokens_per_success", "S"),
+            ("LLM Calls", "llm_calls", "llm_calls_valid_N"),
+            ("Correction Count", "correction_count", "correction_valid_N"),
+            ("Correction Count P90", "correction_count_p90", "correction_valid_N"),
+            ("First-pass Success Rate", "first_pass_success_rate", "first_pass_N"),
+            ("Task Completion Time P50 (s)", "task_completion_time_p50_s", "task_completion_time_success_N"),
+            ("Task Completion Time P95 (s)", "task_completion_time_p95_s", "task_completion_time_success_N"),
+            ("LLM Inference Time (s)", "llm_inference_time", "llm_inference_time_valid_N"),
+        )
+        if "model_turns" in agent_metrics:
+            metric_rows = tuple(row for row in metric_rows if row[1] in (
+                "success_rate", "functional_progress", "total_tokens", "tokens_per_success", "llm_calls"
+            )) + (
+                ("Model Turns", "model_turns", "N"),
+                ("Tool Calls", "tool_calls", "N"),
+                ("Control Steps", "steps_taken", "N"),
+                ("Total Wall Clock Time (s)", "end_to_end_time_s", "N"),
+                ("Average LLM Latency (s)", "average_llm_latency_s", "llm_calls_sum"),
+                ("Simulation Time (s)", "simulation_time_s", "N"),
+            )
+        for label, key, denominator in metric_rows:
+            value = agent_metrics.get(key)
+            rendered = "N/A" if value is None else (f"{value:.4f}" if isinstance(value, float) else str(value))
+            if key in ("success_rate","first_pass_success_rate") and value is not None:
+                prefix="first_pass_" if key.startswith("first") else ""
+                rendered+=f"% ({agent_metrics.get(prefix+'S')}/{agent_metrics.get(prefix+'N')})"
+            count = agent_metrics.get(denominator)
+            lines.append(f"| `{label}` | {rendered} | {count if count is not None else 'N/A'} |")
+        lines.append("")
+
     summary = report.get("summary", {})
     overall = summary.get("overall", {})
     if overall:
@@ -155,6 +197,8 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         lines.append("| Metric | Value |")
         lines.append("| --- | ---: |")
         for k, v in overall.items():
+            if agent_metrics and k=="success_rate":
+                continue # Percentage and both counts are shown above.
             lines.append(f"| `{k}` | {v:.4f} |" if isinstance(v, float) else f"| `{k}` | {v} |")
         lines.append("")
 
@@ -166,6 +210,9 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         lines.append(f"## {title}")
         lines.append("")
         sample_cols = list(next(iter(sec.values())).keys())
+        if section_key=="by_task" and agent_metrics and "success_rate" in sample_cols:
+            sample_cols[sample_cols.index("success_rate")]="success_rate_pct"
+            sec={name:{**vals,"success_rate_pct":None if vals["success_rate"] is None else 100*vals["success_rate"]} for name,vals in sec.items()}
         lines.append("| Group | " + " | ".join(sample_cols) + " |")
         lines.append("| --- | " + " | ".join(["---:"] * len(sample_cols)) + " |")
         for grp, vals in sec.items():

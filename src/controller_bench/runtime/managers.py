@@ -108,11 +108,18 @@ class PlanManager(BaseManager):
     def reset(self, env_ids=None, seed=None) -> None:
         self.goals: list[GoalSpec] = []
         self.index = self.held = self.elapsed = 0
+        self.plan_version = 0
 
     def plan(self, agent: BaseAgent, state: FullSimState, skills: tuple[str, ...]) -> bool:
         goals = agent.plan_goals(
-            self.runtime.description_manager.prompt, state.model_copy(deep=True), list(skills)
+            self.runtime.description_manager.prompt.model_copy(deep=True),
+            state.model_copy(deep=True),
+            list(skills),
         )
+        return self.replace(goals, state, skills)
+
+    def replace(self, goals: object, state: FullSimState, skills: tuple[str, ...]) -> bool:
+        """Install a valid plan atomically, without resetting physics or task scoring."""
         if not isinstance(goals, list) or not goals:
             return False
         if self.episode.track == TrackId.TRACK4_LANGUAGE_ATOMIC and len(goals) != 1:
@@ -125,6 +132,8 @@ class PlanManager(BaseManager):
         ):
             return False
         self.goals = [g.model_copy(deep=True) for g in goals]
+        self.index = self.held = self.elapsed = 0
+        self.plan_version += 1
         return True
 
     @property

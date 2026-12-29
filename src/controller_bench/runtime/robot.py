@@ -35,10 +35,15 @@ def _decode_rotation(columns: np.ndarray) -> Rotation:
     return Rotation.from_matrix(np.column_stack((x, y, np.cross(x, y))))
 
 
+class IKTargetError(ValueError):
+    """An end-effector target rejected by IK before the simulation advanced."""
+
+
 class RobotManager(BaseManager):
     """Translate absolute/delta qpos and world-space EEF commands into actuator positions."""
 
     def reset(self, env_ids=None, seed=None) -> None:
+        self.last_joint_targets: list[float] | None = None
         self._last_target: Pose6D | None = None
         self._previous: dict[str, np.ndarray] = {}
         sim = self.runtime.env.sim
@@ -127,7 +132,10 @@ class RobotManager(BaseManager):
             target, fingers = self._eef_target(action, values, state.hand_pose, delta)
             sim = self.runtime.env.sim
             assert sim is not None
-            arm = sim.solve_arm_ik(target, state.robot_qpos)
+            try:
+                arm = sim.solve_arm_ik(target, state.robot_qpos)
+            except ValueError as exc:
+                raise IKTargetError(str(exc)) from exc
             if len(arm) != len(self.arm):
                 raise ValueError("IK output does not match arm joint layout")
             positions = q.copy()
@@ -141,6 +149,7 @@ class RobotManager(BaseManager):
             raise ValueError("Nonfinite joint position target")
         command = ActionCmd(joint_targets=positions.tolist(), metadata=action.metadata)
         result = self.runtime.env.step(command)
+        self.last_joint_targets = list(command.joint_targets)
         # After switching to qpos, the next EEF delta starts from the measured pose.
         self._last_target = target
         return result

@@ -319,6 +319,12 @@ ray = [
 render = [
     { name = "unilab", extra = ["render"] },
 ]
+tool-vision = [
+    { name = "imageio" },
+    { name = "imageio-ffmpeg" },
+    { name = "mujoco" },
+    { name = "pillow" },
+]
 visualization = [
     { name = "chumpy" },
     { name = "smplx" },
@@ -329,8 +335,12 @@ visualization = [
 requires-dist = [
     { name = "chumpy", marker = "extra == 'visualization'", specifier = ">=0.70" },
     { name = "hydra-core", specifier = ">=1.3" },
+    { name = "imageio", marker = "extra == 'tool-vision'", specifier = ">=2.34" },
+    { name = "imageio-ffmpeg", marker = "extra == 'tool-vision'", specifier = ">=0.5" },
+    { name = "mujoco", marker = "extra == 'tool-vision'", specifier = ">=3.2" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "omegaconf", specifier = ">=2.3" },
+    { name = "pillow", marker = "extra == 'tool-vision'", specifier = ">=10" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pyyaml", specifier = ">=6.0" },
@@ -347,7 +357,7 @@ requires-dist = [
     { name = "unilab", extras = ["render"], marker = "extra == 'render'", specifier = ">=1.8.0" },
     { name = "viser", marker = "extra == 'visualization'", specifier = ">=1.1.1" },
 ]
-provides-extras = ["mtxwarp", "mujoco", "mjwarp", "render", "ray", "visualization", "dev"]
+provides-extras = ["tool-vision", "mtxwarp", "mujoco", "mjwarp", "render", "ray", "visualization", "dev"]
 
 [[package]]
 name = "cuda-bindings"

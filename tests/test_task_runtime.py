@@ -342,3 +342,72 @@ def test_final_functional_command_can_be_hand_only_without_changing_checker():
     result = TaskRuntime(env).run_episode(ep, controller, agent=ScriptedAgent([command]))
     assert result["success"] and result["api_valid"]
     assert controller.act.call_args.args[0].goal["target_robot_qpos"] == command.target_robot_qpos
+
+
+def test_model_windows_do_not_count_steps_or_continuations():
+    from controller_bench.adapters import PlanUpdate
+
+    ep = get_task("tip_block").build_episode(T4)
+
+    class Planner(ScriptedAgent):
+        def plan_goals(self, *args):
+            self.record_request(total_tokens=11, inference_time_s=0.1)
+            return self.goals
+
+        def replan(self, prompt, state, feedback):
+            assert not prompt.functional_checker_params
+            self.record_request(
+                input_tokens=2,
+                video_tokens=3,
+                video_in_input=False,
+                output_tokens=1,
+                inference_time_s=0.2,
+            )
+            replacement = self.goals[0].model_copy(update={"goal_id": str(feedback["step"])})
+            return PlanUpdate([replacement], "continuation" if feedback["step"] == 2 else "correction")
+
+    runtime = TaskRuntime(ScriptedEnv(lambda _: ep.scene.objects[0].initial_pose))
+    result = runtime.run_episode(
+        ep,
+        HoldController(),
+        agent=Planner(ep.goals),
+        closed_loop=True,
+        feedback_interval=2,
+        max_steps=6,
+    )
+    assert result["llm_calls"] == 3 and result["total_tokens"] == 23
+    assert result["llm_inference_time_s"] == pytest.approx(0.5)
+    assert (
+        result["correction_count"] == 1 and result["agent_metrics"]["correction_events"][0]["step"] == 4
+    )
+    assert not result["first_pass_eligible"]
+
+
+def test_single_pass_blocks_retry_before_send_and_resets():
+    from controller_bench.metrics.agent_s0 import aggregate_agent_metrics
+
+    ep = get_task("tip_block").build_episode(T4)
+
+    class Planner(ScriptedAgent):
+        retry = True
+
+        def plan_goals(self, *args):
+            with self.model_request() as log:
+                log["usage"] = {"total_tokens": 90, "video_tokens": 30}
+            if self.retry:
+                with self.model_request(kind="repair"):
+                    pytest.fail("second request must not be sent")
+            return self.goals
+
+    runtime = TaskRuntime(ScriptedEnv(lambda _: ep.goals[0].target_object_pose))
+    agent = Planner(ep.goals)
+    first = runtime.run_episode(ep, HoldController(), agent=agent, single_pass=True)
+    assert first["steps_taken"] == 0 and first["failure_reason"] == "first_pass_request_limit"
+    agent.retry = False
+    second = runtime.run_episode(ep, HoldController(), agent=agent, single_pass=True)
+    summary = aggregate_agent_metrics([first, second])
+    assert summary["first_pass_success_rate"] == 50
+    assert summary["functional_progress"] is None
+    assert summary["total_tokens_sum"] == summary["tokens_per_success"] == 180
+    assert summary["llm_calls"] == 1 and summary["correction_count"] is None
+    assert second["task_completion_time_s"] >= second["llm_inference_time_s"] >= 0

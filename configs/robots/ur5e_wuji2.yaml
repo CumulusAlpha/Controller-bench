@@ -1,0 +1,73 @@
+robot_id: ur5e_wuji2
+display_name: UR5e + Wuji Hand 2.2 (right)
+supported_modes:
+- single_right
+base_body: base
+eef_body: wuji2:r_wrist
+eef_bias_compensation: true
+mjcf_candidates:
+- assets/robots/ur5e_wuji/ur5e_wuji.xml
+- /home/motphys/DexBioLab/assets/mjcf/robot/ur5e_wuji.xml
+num_actuated_joints: 26
+arm_joint_names:
+- shoulder_pan
+- shoulder_lift
+- elbow
+- wrist_1
+- wrist_2
+- wrist_3
+hand_joint_names:
+- wuji2:r_thumb_cmc_flex
+- wuji2:r_thumb_cmc_abd
+- wuji2:r_thumb_mcp
+- wuji2:r_thumb_ip
+- wuji2:r_index_finger_mcp_flex
+- wuji2:r_index_finger_mcp_abd
+- wuji2:r_index_finger_pip
+- wuji2:r_index_finger_dip
+- wuji2:r_middle_finger_mcp_flex
+- wuji2:r_middle_finger_mcp_abd
+- wuji2:r_middle_finger_pip
+- wuji2:r_middle_finger_dip
+- wuji2:r_ring_finger_mcp_flex
+- wuji2:r_ring_finger_mcp_abd
+- wuji2:r_ring_finger_pip
+- wuji2:r_ring_finger_dip
+- wuji2:r_pinky_mcp_flex
+- wuji2:r_pinky_mcp_abd
+- wuji2:r_pinky_pip
+- wuji2:r_pinky_dip
+fingertip_bodies:
+  thumb: wuji2:r_thumb_tip_sensor_frame
+  index: wuji2:r_index_finger_tip_sensor_frame
+  middle: wuji2:r_middle_finger_tip_sensor_frame
+  ring: wuji2:r_ring_finger_tip_sensor_frame
+  pinky: wuji2:r_pinky_tip_sensor_frame
+default_qpos:
+- 0.0
+- -1.57
+- 1.57
+- -1.57
+- -1.57
+- 0.0
+- 0.5
+- -0.3
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3
+mounted_hand_model: wujihand2_2-right

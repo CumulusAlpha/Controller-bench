@@ -1,5 +1,6 @@
 """Arm backend contracts. The integration cases require the external UR5e + Wuji MJCF."""
 
+import ast
 from pathlib import Path
 
 import numpy as np
@@ -16,11 +17,37 @@ from controller_bench.core import (
     SceneSpec,
     TrackId,
 )
-from controller_bench.core.registry import load_robot_config
+from controller_bench.core.arm_ik import _solve_delta
+from controller_bench.core.registry import REPO_ROOT, load_robot_config
 from controller_bench.core.scene import compose_scene_mjcf, resolve_robot_mjcf
 from controller_bench.core.sim_backend import UniLabSimWrapper
 from controller_bench.runtime import TaskRuntime
 from controller_bench.tasks import get_task
+
+
+def test_simulator_imports_go_through_unisim():
+    for path in (REPO_ROOT / "src/controller_bench").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom):
+                modules = [node.module or ""]
+            elif isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            else:
+                continue
+            assert all(name.split(".")[0] != "motrixsim" for name in modules), path
+
+
+def test_ik_rotates_distal_joint_with_its_parent():
+    # Two hinges, with a 0.5 m offset between the perpendicular axes.
+    z = Rotation.from_rotvec([0, 0, 0.19])
+    y = Rotation.from_rotvec([0, 0.21, 0])
+    offset = np.array([0.5, 0, 0])
+    goal = Pose6D.from_pos_quat_xyzw(z.apply(offset + y.apply(offset)).tolist(), (z * y).as_quat().tolist())
+    delta = _solve_delta(
+        2 * offset, Rotation.identity(), np.array([[0, 0, 1], [0, 1, 0]], dtype=float),
+        np.array([np.zeros(3), offset]), goal, np.zeros(2),
+    )
+    np.testing.assert_allclose(delta, [0.19, 0.21], atol=1e-6)
 
 
 def test_missing_arm_never_falls_back_to_fixed_hand(tmp_path):
@@ -72,6 +99,27 @@ def test_arm_ik_isolated_world_frame_and_unreachable_target(robot):
             state = sim.step(q + robot.default_qpos[6:])
         assert state.hand_pose.position_error(target) < 0.002
         assert state.hand_pose.orientation_error_rad(target) < 0.005
+    finally:
+        sim.close()
+
+
+def test_ik_preserves_pending_force_and_uses_reset_gravity(robot):
+    sim = UniLabSimWrapper(SceneSpec(robot_id=robot.robot_id))
+    try:
+        initial = sim.reset()
+        loaded = sim.solve_arm_ik(initial.hand_pose, initial.robot_qpos)
+        assert np.linalg.norm(np.subtract(loaded, initial.robot_qpos[:6])) > 0.005
+
+        zero_g = sim.build_physics_shift_payload(gravity_scale=0.0)
+        velocities = []
+        for solve in (False, True):
+            state = sim.reset(randomization=zero_g)
+            sim.apply_external_force(sim.eef_body, [6.0, 0.0, 0.0])
+            if solve:
+                targets = sim.solve_arm_ik(state.hand_pose, state.robot_qpos)
+                np.testing.assert_allclose(targets, state.robot_qpos[:6], atol=1e-5)
+            velocities.append(sim.step(state.robot_qpos).robot_qvel)
+        np.testing.assert_allclose(*velocities, atol=1e-6)
     finally:
         sim.close()
 

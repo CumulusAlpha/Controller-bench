@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict
 from statistics import fmean
 from typing import Any
 
-from ..adapters import BaseAgent, OracleAgent, S0Controller
+from ..adapters import BaseAgent, OracleAgent, S0Controller, ToolOptions
 from ..core.base_env import BaseTaskEnv
 from ..core.base_track import BaseDatasetBuilder, BaseTrackEvaluator
 from ..core.taxonomy import TrackId
 from ..core.types import EpisodeSpec
+from ..metrics.agent_s0 import aggregate_agent_metrics
 from ..runtime.managers import DescManager, SceneManager
 from ..runtime.runtime import TaskRuntime
 from ..tasks import get_task, list_tasks
@@ -72,6 +74,10 @@ class TaskEvaluator(BaseTrackEvaluator):
         agent: BaseAgent | None = None,
         backend_type: str = "motrix",
         max_steps: int | None = None,
+        closed_loop: bool = False,
+        feedback_interval: int | None = None,
+        single_pass: bool = False,
+        tool_options: ToolOptions | None = None,
     ) -> dict[str, Any]:
         if not episodes or any(ep.track != self.track_id for ep in episodes):
             raise ValueError(f"Expected a nonempty {self.track_id.value} dataset")
@@ -79,17 +85,36 @@ class TaskEvaluator(BaseTrackEvaluator):
         results = []
         by_task = defaultdict(list)
         for episode in episodes:
-            row = runtime.run_episode(episode, controller, agent=agent, max_steps=max_steps)
+            row = runtime.run_episode(
+                episode,
+                controller,
+                agent=agent,
+                max_steps=max_steps,
+                closed_loop=closed_loop,
+                feedback_interval=feedback_interval,
+                single_pass=single_pass,
+                tool_options=tool_options,
+            )
             results.append(row)
             by_task[row["task_id"]].append(row)
 
+        header = self.make_header(controller.manifest, self.track_id, len(results))
+        if tool_options:
+            header["tool_options"] = asdict(tool_options)
+            if tool_options.mode == "ik":
+                header["controller"] = {"name": "IK", "robot_id": results[0]["robot_id"]}
+                header["leaderboard_bucket"] = "IK | " + tool_options.observation
         return {
-            **self.make_header(controller.manifest, self.track_id, len(results)),
+            **header,
             "agent": type(agent).__name__ if agent is not None else OracleAgent.__name__,
             "sim_backend": f"unilab[{backend_type}]",
             "summary": {
                 "overall": _summarize(results),
                 "by_task": {name: _summarize(rows) for name, rows in by_task.items()},
+            },
+            "agent_s0_metrics": aggregate_agent_metrics(results),
+            "agent_s0_metrics_by_task": {
+                name: aggregate_agent_metrics(rows) for name, rows in by_task.items()
             },
             "episodes": results,
         }

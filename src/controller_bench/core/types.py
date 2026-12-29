@@ -81,12 +81,37 @@ class BackgroundSpec(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class ObjectPart(BaseModel):
+    """One collision primitive or a visual mesh, relative to the object frame."""
+
+    name: str
+    shape: Literal["box", "cylinder", "capsule", "sphere", "mesh"]
+    size: list[float] = Field(default_factory=list)
+    mesh_path: str | None = None
+    pose: Pose6D = Field(default_factory=lambda: Pose6D(pos=[0, 0, 0]))
+    mass_fraction: float = Field(ge=0, le=1)
+    rgba: list[float]
+    contype: int = Field(default=1, ge=0)
+    conaffinity: int = Field(default=1, ge=0)
+    contact_time_s: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+
+
+class VerticalSlide(BaseModel):
+    """World-Z guide. Travel is measured downwards from the initial position."""
+
+    travel_m: float = Field(gt=0)
+    friction_n: float = Field(ge=0)
+    damping: float = Field(ge=0)
+
+
 class ObjectSpec(BaseModel):
     """Manipulated rigid (or future articulated) object specification."""
 
     object_id: str
     name: str = "target_object"
     category: str = "cuboid"
+    parts: list[ObjectPart] = Field(default_factory=list)
+    vertical_slide: VerticalSlide | None = None
     geometry_type: Literal["box", "cylinder", "sphere", "capsule", "mesh"] = "box"
     size: list[float] = Field(default_factory=lambda: [0.03, 0.03, 0.03])
     mesh_path: str | None = None
@@ -110,6 +135,7 @@ class RobotConfig(BaseModel):
     arm_joint_names: list[str] = Field(default_factory=list)
     hand_joint_names: list[str] = Field(default_factory=list)
     eef_body: str | None = None
+    mounted_hand_model: Literal["wujihand2_2-right"] | None = None
     eef_bias_compensation: bool = False
     wrist_camera: str | None = None
     num_actuated_joints: int = 20
