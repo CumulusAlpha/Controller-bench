@@ -1,6 +1,6 @@
 """Adapters for heterogeneous S0 controllers (in-process & Unix socket) and reserved Part-II Agents."""
 
-from .agent_api import BaseAgent, OracleAgent, PlanUpdate
+from .agent_api import BaseAgent, PlanUpdate
 from .controller_api import (
     HoldController,
     ReactiveGraspController,
@@ -16,7 +16,6 @@ from .tool_agent import ToolAgent, ToolCall, ToolOptions
 __all__ = [
     "BaseAgent",
     "HoldController",
-    "OracleAgent",
     "PlanUpdate",
     "ReactiveGraspController",
     "S0Controller",

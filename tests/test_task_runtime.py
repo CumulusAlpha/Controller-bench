@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 from fixtures import task_plugin  # noqa: F401 - register test-only tasks
+from fixtures.tool_agent import ObservedPoseAgent
 
 from controller_bench.adapters.agent_api import BaseAgent
 from controller_bench.adapters.controller_api import HoldController
@@ -63,7 +64,7 @@ class ScriptedAgent(BaseAgent):
         return self.goals
 
 
-def test_oracle_hold_requires_consecutive_samples_and_resets_between_runs():
+def test_success_requires_consecutive_samples_and_resets_between_runs():
     ep = get_task("tip_block").build_episode(T4, seed=0)
     goal = ep.goals[0]
     start = ep.scene.objects[0].initial_pose
@@ -72,8 +73,9 @@ def test_oracle_hold_requires_consecutive_samples_and_resets_between_runs():
     controller = HoldController()
     controller.close = Mock()
 
+    agent = ObservedPoseAgent()
     for _ in range(2):
-        result = runtime.run_episode(ep, controller)
+        result = runtime.run_episode(ep, controller, agent=agent)
         assert result["success"] is True
         assert result["api_valid"] is True
         assert result["steps_taken"] == 3 + goal.hold_steps
@@ -137,7 +139,9 @@ def test_slot_checker_requires_rest_even_at_the_exact_goal_pose():
     goal = ep.goals[0]
     env = ScriptedEnv(lambda step: goal.target_object_pose)
     env.speed = 0.1
-    result = TaskRuntime(env).run_episode(ep, HoldController(), max_steps=goal.hold_steps)
+    result = TaskRuntime(env).run_episode(
+        ep, HoldController(), agent=ObservedPoseAgent(), max_steps=goal.hold_steps
+    )
 
     assert result["success"] is False
     assert result["failure_reason"] == "timeout"
@@ -207,7 +211,7 @@ def test_invalid_actions_do_not_reach_physics(action):
     controller = HoldController()
     controller.act = Mock(return_value=action)
     with pytest.raises(ValueError, match="joint"):
-        TaskRuntime(env).run_episode(ep, controller)
+        TaskRuntime(env).run_episode(ep, controller, agent=ObservedPoseAgent())
     assert env.steps == 0
     assert env.closes == 1
 
@@ -217,7 +221,7 @@ def test_missing_checker_does_not_fall_back_to_pose_scoring():
     ep.prompt.functional_checker_id = None
     env = ScriptedEnv(lambda step: ep.goals[0].target_object_pose)
     with pytest.raises(ValueError, match="checker"):
-        TaskRuntime(env).run_episode(ep, HoldController())
+        TaskRuntime(env).run_episode(ep, HoldController(), agent=ObservedPoseAgent())
 
 
 def test_video_must_still_exist_at_evaluation(tmp_path):
@@ -227,12 +231,14 @@ def test_video_must_still_exist_at_evaluation(tmp_path):
     path.unlink()
     env = ScriptedEnv(lambda step: ep.goals[0].target_object_pose)
     with pytest.raises(FileNotFoundError):
-        TaskRuntime(env).run_episode(ep, HoldController())
+        TaskRuntime(env).run_episode(ep, HoldController(), agent=ObservedPoseAgent())
 
 
 def test_missing_measurement_is_incomplete_not_success():
     ep = get_task("seat_block").build_episode(T5, seed=0)
-    result = TaskRuntime(ScriptedEnv(lambda step: None)).run_episode(ep, HoldController(), max_steps=1)
+    result = TaskRuntime(ScriptedEnv(lambda step: None)).run_episode(
+        ep, HoldController(), agent=ObservedPoseAgent(), max_steps=1
+    )
     assert result["status"] == "incomplete"
     assert result["success"] is None
     assert result["score_0_100"] is None
@@ -244,7 +250,7 @@ def test_controller_exception_releases_environment():
     controller = HoldController()
     controller.act = Mock(side_effect=RuntimeError("policy offline"))
     with pytest.raises(RuntimeError, match="policy offline"):
-        TaskRuntime(env).run_episode(ep, controller)
+        TaskRuntime(env).run_episode(ep, controller, agent=ObservedPoseAgent())
     assert env.closes == 1
 
 
@@ -292,10 +298,29 @@ def test_optional_managers_reset_with_seed_contribute_signals_and_unwind(monkeyp
     assert not runtime.capability_managers
     monkeypatch.setattr(type(task), "capabilities", (Sensor, FailingSensor))
     with pytest.raises(RuntimeError, match="sensor offline"):
-        runtime.run_episode(ep, HoldController())
+        runtime.run_episode(ep, HoldController(), agent=ObservedPoseAgent())
     assert calls[-2:] == ["close second", "close"]
     assert env.closes == 2
     assert not runtime.capability_managers
+
+
+@pytest.mark.parametrize("options", [{}, {"agent": None}, {"agent": "oracle"}])
+def test_missing_or_legacy_agent_is_rejected_before_physics(options, monkeypatch):
+    from controller_bench.runners import task_runner
+
+    ep = get_task("tip_block").build_episode(T4)
+    controller = HoldController()
+    env = ScriptedEnv(lambda _: None)
+    env.reset = Mock(side_effect=AssertionError("must not reset physics"))
+    allocate = Mock(side_effect=AssertionError("must not create an environment"))
+    monkeypatch.setattr(task_runner, "BaseTaskEnv", allocate)
+
+    with pytest.raises(TypeError, match="agent"):
+        TaskRuntime(env).run_episode(ep, controller, **options)
+    with pytest.raises(TypeError, match="agent"):
+        task_runner.TaskEvaluator(T4).evaluate([ep], controller, **options)
+    env.reset.assert_not_called()
+    allocate.assert_not_called()
 
 
 def test_prepare_reload_and_aggregate_without_imputing_missing_samples(tmp_path, monkeypatch):
@@ -313,7 +338,7 @@ def test_prepare_reload_and_aggregate_without_imputing_missing_samples(tmp_path,
     )
     monkeypatch.setattr(task_runner, "BaseTaskEnv", lambda **kwargs: env)
     evaluator = task_runner.TaskEvaluator(T4)
-    report = evaluator.evaluate(episodes, HoldController(), max_steps=6)
+    report = evaluator.evaluate(episodes, HoldController(), agent=ObservedPoseAgent(), max_steps=6)
     summary = report["summary"]
     assert (
         summary["overall"]
@@ -324,7 +349,7 @@ def test_prepare_reload_and_aggregate_without_imputing_missing_samples(tmp_path,
     assert json.loads(path.read_text())["episodes"][1]["success"] is None
     assert "By Task" in markdown.read_text()
     with pytest.raises(ValueError):
-        task_runner.TaskEvaluator(T5).evaluate(episodes, HoldController())
+        task_runner.TaskEvaluator(T5).evaluate(episodes, HoldController(), agent=ObservedPoseAgent())
     with pytest.raises(ValueError):
         builder.build(task_id="seat_block")
 

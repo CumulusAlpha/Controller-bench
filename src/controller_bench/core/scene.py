@@ -460,10 +460,11 @@ def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]
                 if not part.mesh_path:
                     raise ValueError(f"Missing mesh path for {name}")
                 path = REPO_ROOT / part.mesh_path
-                # Older hammer episodes stored the STL paths before the meshes/ split.
-                tools = REPO_ROOT / "assets/tools_and_scenes"
-                if path.parent == tools / "hammer_nail" and not path.exists():
-                    path = tools / "meshes/hammer_nail" / path.name
+                # Saved hammer episodes may predate the category rename or meshes/ split.
+                legacy_tools = REPO_ROOT / "assets/tools_and_scenes"
+                if path.parent in (legacy_tools / "hammer_nail", legacy_tools / "meshes/hammer_nail"):
+                    if not path.exists():
+                        path = REPO_ROOT / "assets/tools/meshes/hammer_nail" / path.name
                 path = path.resolve(strict=True)
                 assets.append(ET.Element("mesh", name=name, file=str(path)))
                 geom.set("mesh", name)

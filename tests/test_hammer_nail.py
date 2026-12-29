@@ -1,6 +1,7 @@
 """Physical replay, signal validity, and the complete impact-to-hold sequence."""
 
 import pytest
+from fixtures.tool_agent import ObservedPoseAgent
 
 from controller_bench.adapters import HoldController
 from controller_bench.core.base_env import BaseTaskEnv
@@ -134,7 +135,7 @@ def test_motrix_controls():
     ep = build()
 
     def run(controller, limit=None):
-        return evaluator.evaluate([ep], controller, max_steps=limit)["episodes"][0]
+        return evaluator.evaluate([ep], controller, agent=ObservedPoseAgent("nail"), max_steps=limit)["episodes"][0]
 
     hold = run(HoldController())
     assert hold["failure_reason"] == "timeout" and hold["score_0_100"] == 0
@@ -189,7 +190,9 @@ def test_free_fall_checks_strike_but_cannot_replace_withdrawal(offset):
     ep = build()
     x, y, z = ep.scene.objects[1].initial_pose.pos
     ep.scene.objects[0].initial_pose = Pose6D(pos=[x + 0.11 + offset, y, z + 0.145])
-    row = TaskEvaluator(T5).evaluate([ep], HoldController(), max_steps=35)["episodes"][0]
+    row = TaskEvaluator(T5).evaluate(
+        [ep], HoldController(), agent=ObservedPoseAgent("nail"), max_steps=35
+    )["episodes"][0]
     assert row["failure_reason"] == "timeout" and not row["success"]
     assert bool(row["stage_points"]["strike"]) == (offset == 0)
     if offset == 0:

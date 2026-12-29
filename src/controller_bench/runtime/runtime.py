@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from typing import Any
 
-from ..adapters import BaseAgent, OracleAgent, S0Controller, ToolAgent, ToolOptions
+from ..adapters import BaseAgent, S0Controller, ToolAgent, ToolOptions
 from ..adapters.agent_api import FirstPassLimit, PlanUpdate
 from ..core.base_env import BaseTaskEnv
 from ..core.types import ActionCmd, EpisodeSpec, FullSimState
@@ -44,7 +44,7 @@ class TaskRuntime:
             raise ValueError(f"Unknown task {task_id!r} for {episode.track.value}")
         task = get_task(task_id)
         if any(goal.skill not in task.available_skills for goal in episode.goals):
-            raise ValueError(f"Undeclared oracle skill for task {task_id!r}")
+            raise ValueError(f"Undeclared evaluation goal skill for task {task_id!r}")
         seed = episode.metadata.get("seed", 0)
         with ExitStack() as stack:
             stack.callback(self.capability_managers.clear)
@@ -126,7 +126,7 @@ class TaskRuntime:
         episode: EpisodeSpec,
         controller: S0Controller,
         *,
-        agent: BaseAgent | None = None,
+        agent: BaseAgent,
         max_steps: int | None = None,
         closed_loop: bool = False,
         feedback_interval: int | None = None,
@@ -139,6 +139,8 @@ class TaskRuntime:
         suppresses all replanning. ``closed_loop`` enables optional feedback
         windows every ``feedback_interval`` control steps.
         """
+        if not isinstance(agent, BaseAgent):
+            raise TypeError("agent must be an explicit BaseAgent instance")
         budget = episode.max_episode_steps
         if max_steps is not None:
             if max_steps < 1:
@@ -168,21 +170,18 @@ class TaskRuntime:
             state = self.scene_manager.initial_state
             # Public input is available after reset and before planning.
             wall_start = time.perf_counter()
-            planner = OracleAgent(episode) if agent is None else agent
-            planner.reset_metrics()
-            if getattr(planner, "is_oracle", False):
-                planner.metrics.mark_telemetry_known()
-            planner.single_pass = single_pass
+            agent.reset_metrics()
+            agent.single_pass = single_pass
             try:
-                valid = plan.plan(planner, state, task.available_skills)
+                valid = plan.plan(agent, state, task.available_skills)
             except FirstPassLimit:
                 valid = False
-                planner.request_limit_exceeded = True
+                agent.request_limit_exceeded = True
             steps = 0
             action_modes: set[str] = set()
-            first_pass_request_count = planner.metrics.llm_calls
+            first_pass_request_count = agent.metrics.llm_calls
             verified = first_pass_request_count is not None
-            limit_ok = first_pass_request_count == 1 and not planner.request_limit_exceeded
+            limit_ok = first_pass_request_count == 1 and not agent.request_limit_exceeded
             if single_pass and not limit_ok:
                 valid = False
                 evaluation.failure_reason = (
@@ -216,15 +215,15 @@ class TaskRuntime:
                         break
                     if (
                         closed_loop
-                        and planner.supports_closed_loop
+                        and agent.supports_closed_loop
                         and steps < budget
                         and feedback_interval
                         and steps % feedback_interval == 0
                     ):
-                        self._feedback(planner, state, task, steps)
+                        self._feedback(agent, state, task, steps)
 
             elapsed = time.perf_counter() - wall_start
-            tracker = planner.metrics
+            tracker = agent.metrics
             result: dict[str, Any] = {
                 "episode_id": episode.episode_id,
                 "track": episode.track.value,
@@ -232,10 +231,10 @@ class TaskRuntime:
                 "robot_id": episode.scene.robot_id,
                 "action_modes": sorted(action_modes),
                 "seed": episode.metadata.get("seed", 0),
-                "agent": type(planner).__name__,
+                "agent": type(agent).__name__,
                 "api_valid": bool(valid),
                 "steps_taken": steps,
-                "closed_loop": closed_loop and planner.supports_closed_loop,
+                "closed_loop": closed_loop and agent.supports_closed_loop,
                 "has_stage_scoring": bool(evaluation.stages),
                 "single_pass": single_pass,
                 "first_pass_eligible": bool(single_pass and verified),

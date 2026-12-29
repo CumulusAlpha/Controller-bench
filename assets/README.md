@@ -7,7 +7,7 @@
 | --- | --- |
 | `robots` | 机器人模型和网格。模型入口见 `configs/robots/*.yaml`，Wuji 2.2 右手由场景组装器挂载。 |
 | `mano` | 左右手中立姿态的静态预览。参数文件和许可证见 [MANO 说明](mano/README.md)。 |
-| `tools_and_scenes` | `mjcf/hammer_nail.xml` 可单独打开，包含工作台、锤子和钉子。 |
+| `tools` | `mjcf/hammer_nail.xml` 可单独打开，包含工作台、锤子和钉子。 |
 | `primitives` | 预留。当前基本形状由场景组装器直接生成。 |
 | `grasp_library` | 预留。当前没有独立抓取模型。 |
 
@@ -16,7 +16,7 @@
 `.venv/bin/python draft_scripts/build_hammer_meshes.py` 可同步生成 STL 和 XML。
 
 新增资产时，请将 MJCF 的 `compiler meshdir` 写成相对于 XML 所在目录的路径。
-例如 `tools_and_scenes/mjcf/hammer_nail.xml` 使用 `../meshes/hammer_nail`。
+例如 `tools/mjcf/hammer_nail.xml` 使用 `../meshes/hammer_nail`。
 在仓库根目录运行 `.venv/bin/python -m pytest tests/test_asset_layout.py` 可检查配对和路径。
 
 ## 机器人入口

@@ -2,6 +2,7 @@
 
 import pytest
 from fixtures import task_plugin  # noqa: F401 - register test-only tasks
+from fixtures.tool_agent import ObservedPoseAgent
 
 from controller_bench.core.base_env import BaseTaskEnv
 from controller_bench.core.taxonomy import TrackId
@@ -92,7 +93,9 @@ def test_motrix_task_runtime_roundtrip():
 
     episode = get_task("tip_block").build_episode(TrackId.TRACK4_LANGUAGE_ATOMIC)
     env = BaseTaskEnv()
-    result = TaskRuntime(env).run_episode(episode, HoldController(), max_steps=2)
+    result = TaskRuntime(env).run_episode(
+        episode, HoldController(), agent=ObservedPoseAgent(), max_steps=2
+    )
     assert result["steps_taken"] == 2
     assert result["api_valid"]
     assert result["failure_reason"] == "timeout"

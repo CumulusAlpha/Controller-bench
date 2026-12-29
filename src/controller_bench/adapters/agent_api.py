@@ -1,4 +1,4 @@
-"""Reserved Part-II high-level Agent interfaces for Tracks 4, 5, and 6 (including OracleAgent)."""
+"""High-level Agent interfaces for Tracks 4, 5, and 6."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from time import perf_counter
 from typing import Any, Literal
 
-from ..core.types import EpisodeSpec, FullSimState, GoalSpec, PromptContext
+from ..core.types import FullSimState, GoalSpec, PromptContext
 from ..metrics.agent_s0 import AgentMetricsTracker
 
 
@@ -114,21 +114,3 @@ class BaseAgent(ABC):
     ) -> list[GoalSpec] | PlanUpdate | None:
         """Optional closed-loop replanning hook when an S0 step fails or stalls."""
         return None
-
-
-class OracleAgent(BaseAgent):
-    """Ground-truth Oracle Agent used in Track 4 to measure the Oracle-LLM Gap."""
-
-    supports_closed_loop = False
-    is_oracle = True
-
-    def __init__(self, episode: EpisodeSpec) -> None:
-        self._episode = episode
-
-    def plan_goals(
-        self,
-        prompt: PromptContext,
-        initial_state: FullSimState,
-        available_skills: list[str],
-    ) -> list[GoalSpec]:
-        return list(self._episode.goals)

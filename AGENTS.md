@@ -25,7 +25,7 @@ eval    → TaskEvaluator → TaskRuntime
 ```
 
 - **任务插件**负责声明场景、公开提示、标注计划、评分规则和评测信号。新增任务从插件和任务资产入手。各 Track 的 CLI、`TaskRuntime`、`RobotManager` 和 Track 1–3 的 `S0Runner` 属于共享基础设施。
-- **Agent 和 S0**负责生成计划与执行动作。Agent 接收过滤后的提示、初始状态副本和公开技能列表。S0 根据自己的 manifest 接收观测与当前子目标。Benchmark 从原始 `EpisodeSpec` 和每步实际仿真状态计算成绩。将 checker、阈值、私有元数据和 oracle 目标留在评测侧。
+- **Agent 和 S0**负责决策与执行。评测时必须显式指定 Agent。ToolAgent 接收过滤后的提示、工具描述和公开上下文，按需请求观测。自定义规划器接收过滤后的提示、初始状态副本和公开技能列表。S0 根据自己的 manifest 接收观测与当前子目标。Benchmark 从原始 `EpisodeSpec` 和每步实际仿真状态计算成绩。将 checker、阈值、私有元数据和评测目标留在评测侧。
 - **运行时**负责仿真推进和资源释放。任务在 `reset(seed=...)` 中初始化自己的回合状态。额外信号可通过任务声明的 `CapabilityManager` 提供，由运行时按回合装配，退出时逆序清理。
 
 ## 3. 实现任务插件
@@ -33,7 +33,7 @@ eval    → TaskEvaluator → TaskRuntime
 1. 将任务写成可导入的 Python 模块，用 `from controller_bench.tasks import BaseTask, register_task` 接入。用 `@register_task` 注册无参类，声明唯一的 `task_id`、非空的 `available_skills` 和支持的 `tracks`。Track 枚举分别为 `TrackId.TRACK4_LANGUAGE_ATOMIC`、`TrackId.TRACK5_FUNCTIONAL`、`TrackId.TRACK6_VIDEO_CONDITIONED`。使用 `--task-module` 显式加载模块，测试夹具放在 `tests/fixtures/`。
 2. 实现 `build_episode(self, track, *, seed=0, demo_video_path=None) -> EpisodeSpec`。用局部随机数生成器（例如 `Random(seed)`）采样，返回与请求一致的 track、可复现且唯一的 `episode_id`、来源、`SceneSpec`、`GoalSpec` 列表、`PromptContext` 和回合步数上限。构建器写入 `metadata.task_id` 和 `metadata.seed`。把回放和评分需要的配置存进 episode，`eval` 从 JSON 读取 episode 并新建任务实例。
 3. 用 `SceneSpec.objects` 定义任务物体、用 `SceneSpec.background` 定义背景和道具。物体的 `ObjectSpec.name` 要唯一，`GoalSpec.target_object_id` 和 `FullSimState.object_poses` 的键都用这个名字。长度用米，角度用弧度，`Pose6D` 四元数用 WXYZ，MJCF 盒子尺寸用半边长。验证模型和网格路径能在运行机器上解析。需要关节化道具或传感器时，先在实际后端确认场景加载和信号绑定。
-4. 填写可供 oracle 执行的 `GoalSpec`。每个 goal 的 `skill` 都要在 `available_skills` 中，且所选 S0 能执行对应目标。几何目标和中间子目标提供 `target_object_pose`、容差、`hold_steps` 和 `max_steps`。Track 5/6 的最后一步可以使用手掌位姿或整机关节目标，仍需关联场景中的任务物体。中间目标超时会结束执行，最后一步持续到任务终止或回合预算用完。
+4. 填写评测侧的 `GoalSpec`。每个 goal 的 `skill` 都要在 `available_skills` 中，且所选 S0 能执行对应目标。几何目标和中间子目标提供 `target_object_pose`、容差、`hold_steps` 和 `max_steps`。Track 5/6 的最后一步可以使用手掌位姿或整机关节目标，仍需关联场景中的任务物体。自定义规划器提交的计划中，中间目标超时会结束执行，最后一步持续到任务终止或回合预算用完。
 5. Track 5/6 用 `from controller_bench.core.registry import register_functional_checker` 导入注册器，通过 `@register_functional_checker("唯一名称")` 注册 `(state: FullSimState, episode: EpisodeSpec) -> bool`。在 `prompt.functional_checker_id` 绑定名称，在 `prompt.functional_checker_params` 保存阈值和几何参数。配对任务用同一个场景构建函数，先按 seed 构建场景和判据，再按 Track 构建提示。Track 6 的视频路径需要在评测机上指向非空的实际文件。视频解码和理解由传给 `--agent` 的视频 Agent 完成，阶段标注只提供可公开的信息。
 
 可直接查看测试模块中的 [`TipBlockTask` 和 `SeatBlockTask`](tests/fixtures/task_plugin.py)。前者展示 Track 4 的单目标定义，后者展示 Track 5/6 的配对构建、功能判据和阶段分。
@@ -68,8 +68,10 @@ eval    → TaskEvaluator → TaskRuntime
 在仓库根目录运行。将插件安装到当前环境或放进 `PYTHONPATH`。验证 Track 5/6 配对时使用相同的任务和 seed，输出到不同目录。
 
 ```bash
-# 将 TASK_MODULE、TASK_ID、TRACK 设置为待验证的模块、任务和轨道。
-# Track 6 另设 DEMO_VIDEO 为评测机上的示范文件路径。
+export PYTHONPATH="$PWD/tests${PYTHONPATH:+:$PYTHONPATH}"
+TASK_MODULE=fixtures.task_plugin
+TASK_ID=tip_block
+TRACK=track4
 out=$(mktemp -d)
 video_args=()
 if [ "$TRACK" = track6 ]; then
@@ -80,11 +82,13 @@ fi
 .venv/bin/cbench prepare "$TRACK" --task-module "$TASK_MODULE" \
   --task "$TASK_ID" --seed 7 --output-dir "$out" "${video_args[@]}"
 .venv/bin/cbench eval "$TRACK" --task-module "$TASK_MODULE" \
-  --dataset "$out/dataset.json" --agent oracle --controller hold \
-  --backend motrix --max-steps 2 --output-dir "$out"
+  --dataset "$out/dataset.json" --agent fixtures.tool_agent:WaitProbe --tool-mode s0 \
+  --backend motrix --max-steps 2 --max-turns 1 --max-tool-steps 2 --output-dir "$out"
 ```
 
-`oracle` 配合 `hold` 只验证注册、序列化、场景加载、动作协议和评分链路。对需要主动操作的任务，通常应看到 `api_valid: true` 和 `failure_reason: timeout`。确认报告里的 `robot_id`、`action_modes`、`missing_signals` 和实际设计一致。用能完成任务的 S0 控制器验证物理成功路径，可用 `--socket "$SOCKET_PATH"` 连接外部 S0。Track 6 验证视频策略时使用 `--agent package.module:VideoAgent`。
+该冒烟示例用两步静置验证任务注册、数据回放、场景加载、工具调用和评分链路。`WaitProbe` 读取公开的机器人状态并调用 `wait`，无需模型服务。预期 `api_valid: true` 和 `failure_reason: timeout`。检查报告里的 `robot_id`、`action_modes`、`missing_signals`。对 Track 5/6 的测试夹具可改用 `TASK_ID=seat_block`，将 `TRACK` 设置为 `track5` 或 `track6`。Track 6 还需将 `DEMO_VIDEO` 设置为评测机上的非空视频路径。
+
+实际评测须显式传入 `--agent module:AgentClass`。可用 `--tool-mode s0 --socket "$SOCKET_PATH"` 连接外部 S0。Track 6 验证视频策略时传入能处理视频的 Agent。
 
 交付前按任务实际能力验证以下内容，并在结果中记录任务 ID、track、seed、后端、控制器及报告路径。
 

@@ -130,7 +130,7 @@ class ToolEnvironment:
 
     def _start_skill(self, goal: GoalSpec) -> None:
         # Tool goals have already been validated against the controller's goal type.
-        # Preserve their order for ObservationManager, independently of oracle goals.
+        # Preserve their order for ObservationManager, independently of evaluation goals.
         plan = self.runtime.plan_manager
         if not plan.goals:
             episode = self.runtime.scene_manager.episode

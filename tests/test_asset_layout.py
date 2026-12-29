@@ -67,23 +67,28 @@ def test_robot_uses_local_meshes(robot_id, tmp_path, monkeypatch):
     assert all(act.get("joint") in joints for act in actuators)
 
 
-def test_saved_hammer_paths_still_resolve():
+@pytest.mark.parametrize("prefix", [
+    "assets/tools_and_scenes/meshes/hammer_nail/",
+    "assets/tools_and_scenes/hammer_nail/",
+])
+def test_saved_hammer_paths_still_resolve(prefix):
     scene = HammerNailTask().build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene
     for obj in scene.objects:
         assets, _ = build_object_element(obj)
         assert assets
         for part in obj.parts:
             if part.mesh_path:
-                assert part.mesh_path.startswith("assets/tools_and_scenes/meshes/hammer_nail/")
-                part.mesh_path = part.mesh_path.replace("/meshes/", "/")
+                current_prefix = "assets/tools/meshes/hammer_nail/"
+                assert part.mesh_path.startswith(current_prefix)
+                part.mesh_path = prefix + part.mesh_path.removeprefix(current_prefix)
         legacy, _ = build_object_element(obj)
         assert [a.attrib for a in legacy] == [a.attrib for a in assets]
 
 
 def test_hammer_preview_matches_task():
-    from scripts.build_hammer_meshes import build_preview
+    from draft_scripts.build_hammer_meshes import build_preview
 
-    xml = ASSETS / "tools_and_scenes/mjcf/hammer_nail.xml"
+    xml = ASSETS / "tools/mjcf/hammer_nail.xml"
     assert ET.tostring(ET.parse(xml).getroot()) == ET.tostring(build_preview())
 
 

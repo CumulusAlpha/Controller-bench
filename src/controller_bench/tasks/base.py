@@ -41,7 +41,7 @@ class BaseTask(ABC):
     def build_episode(
         self, track: TrackId, *, seed: int = 0, demo_video_path: str | None = None
     ) -> EpisodeSpec:
-        """Materialize one reproducible scene, oracle plan and private checker settings."""
+        """Materialize one reproducible scene, evaluation goals and private checker settings."""
 
     def extract_signals(self, state: FullSimState, env: BaseTaskEnv) -> dict[str, float | bool]:
         episode = env.episode

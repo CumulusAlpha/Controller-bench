@@ -40,13 +40,18 @@ def _parse(parser: argparse.ArgumentParser, track: TrackId) -> argparse.Namespac
     # Never import a module named by a dataset.
     for module in args.task_module:
         import_module(module)
-    names = list_tasks(track)
     if args.list_tasks:
+        names = list_tasks(track)
         print("\n".join(names) if names else "No tasks registered. Load a plugin with --task-module.")
         parser.exit()
+    return args
+
+
+def _registered_tasks(parser: argparse.ArgumentParser, track: TrackId) -> list[str]:
+    names = list_tasks(track)
     if not names:
         parser.error(f"No tasks registered for {track.value}. Specify --task-module.")
-    return args
+    return names
 
 
 def prepare(track: TrackId) -> None:
@@ -58,8 +63,9 @@ def prepare(track: TrackId) -> None:
     if track == TrackId.TRACK6_VIDEO_CONDITIONED:
         parser.add_argument("--demo-video", type=Path)
     args = _parse(parser, track)
-    if args.task not in list_tasks(track):
-        parser.error(f"Choose --task from {list_tasks(track)}")
+    names = _registered_tasks(parser, track)
+    if args.task not in names:
+        parser.error(f"Choose --task from {names}")
     video = getattr(args, "demo_video", None)
     builder = TaskDatasetBuilder(track)
     try:
@@ -94,7 +100,7 @@ def _build_controller(spec: str, socket_path: str | None) -> S0Controller:
 def evaluate(track: TrackId) -> None:
     parser = _parser(track)
     parser.add_argument("--dataset", type=Path, default=_dataset_dir(track) / "dataset.json")
-    parser.add_argument("--agent", default="oracle", help="oracle or module:AgentClass")
+    parser.add_argument("--agent", help="Trusted module:AgentClass (required for evaluation)")
     parser.add_argument("--tool-mode", choices=["s0", "ik"], help="Run an agent-driven tool loop")
     parser.add_argument("--agent-observation", choices=["proprio", "state", "vision"])
     parser.add_argument("--max-turns", type=int)
@@ -113,6 +119,13 @@ def evaluate(track: TrackId) -> None:
     parser.add_argument("--single-pass", action="store_true", help="Require one instrumented planning request")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "runs" / track.value)
     args = _parse(parser, track)
+    if not args.agent:
+        parser.error("--agent module:AgentClass is required for evaluation")
+    module, sep, name = args.agent.partition(":")
+    if not sep or not module or not name:
+        parser.error("Use --agent module:AgentClass")
+
+    _registered_tasks(parser, track)
     options = None
     budgets = {key: getattr(args, key) for key in ("max_turns", "max_tools_per_turn", "max_tool_steps")
                if getattr(args, key) is not None}
@@ -131,14 +144,12 @@ def evaluate(track: TrackId) -> None:
         parser.error("--closed-loop and --single-pass are mutually exclusive")
     if args.closed_loop and (not args.feedback_interval or args.feedback_interval < 1):
         parser.error("--closed-loop requires a positive --feedback-interval")
-    agent = None
-    if args.agent != "oracle":
-        module, sep, name = args.agent.partition(":")
-        if not sep:
-            parser.error("Use --agent oracle or --agent module:AgentClass")
+    try:
         agent = getattr(import_module(module), name)()
-        if not isinstance(agent, BaseAgent):
-            parser.error("Agent must implement BaseAgent")
+    except (ImportError, AttributeError, TypeError, ValueError) as error:
+        parser.error(str(error))
+    if not isinstance(agent, BaseAgent):
+        parser.error("Agent must implement BaseAgent")
 
     if bool(options) != isinstance(agent, ToolAgent):
         parser.error("Select both --tool-mode ik|s0 and --agent module:ToolAgentClass")

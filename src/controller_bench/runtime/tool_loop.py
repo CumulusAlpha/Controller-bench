@@ -155,9 +155,8 @@ def run_tool_episode(
             evaluation.failure_reason = stop_reason
         outcome = evaluation.result(truncated=not evaluation.done)
         metric = agent.metrics.as_dict(
-            success=outcome["success"], score=outcome["score_0_100"]
+            success=outcome["success"], score=outcome["score_0_100"], include_plan_updates=False
         )
-        metric["correction_count"] = None
         latency = metric["inference_time_s"]
         requests = metric["llm_calls"]
         row = {

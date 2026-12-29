@@ -8,15 +8,29 @@ from pathlib import Path
 
 import numpy as np
 
-from controller_bench.adapters import HoldController
+from controller_bench.adapters import BaseAgent, HoldController
 from controller_bench.core.base_env import BaseTaskEnv
 from controller_bench.core.taxonomy import TrackId
-from controller_bench.core.types import Pose6D
+from controller_bench.core.types import GoalSpec, Pose6D
 from controller_bench.runners.task_cli import _build_controller
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime.runtime import TaskRuntime
 from controller_bench.tasks.base import valid_pose
 from controller_bench.tasks.hammer_nail import HammerNailTask
+
+
+class ObservedNailAgent(BaseAgent):
+    """Give the selected controller the measured initial nail pose."""
+
+    def plan_goals(self, prompt, initial_state, available_skills):
+        return [
+            GoalSpec(
+                goal_id="observed_nail_pose",
+                skill="hammer_nail",
+                target_object_id="nail",
+                target_object_pose=initial_state.object_poses["nail"],
+            )
+        ]
 
 
 class Recorder(TaskRuntime):
@@ -77,7 +91,7 @@ def record(episode, out, controller, *, probe=None):
     out.mkdir(parents=True, exist_ok=True)
     runtime = Recorder(out)
     try:
-        row = runtime.run_episode(episode, controller)
+        row = runtime.run_episode(episode, controller, agent=ObservedNailAgent())
     finally:
         controller.close()
     if probe is not None:

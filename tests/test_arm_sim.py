@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from fixtures import task_plugin  # noqa: F401
+from fixtures.tool_agent import ObservedPoseAgent
 from scipy.spatial.transform import Rotation
 
 from controller_bench.adapters import HoldController, S0SocketServer, SocketS0Controller
@@ -154,7 +155,9 @@ def test_arm_eef_and_hand_together_over_socket(robot, tmp_path: Path):
     try:
         client = SocketS0Controller(socket)
         try:
-            result = TaskRuntime(BaseTaskEnv()).run_episode(ep, client, max_steps=30)
+            result = TaskRuntime(BaseTaskEnv()).run_episode(
+                ep, client, agent=ObservedPoseAgent(), max_steps=30
+            )
         finally:
             client.close()
     finally:

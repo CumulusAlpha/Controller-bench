@@ -1,3 +1,9 @@
+import sys
+
+import pytest
+from fixtures import task_plugin  # noqa: F401 - register test-only tasks
+
+from controller_bench.core.taxonomy import TrackId
 from controller_bench.metrics.agent_s0 import (
     AgentMetricsTracker,
     aggregate_agent_metrics,
@@ -34,7 +40,14 @@ def test_missing_usage_is_not_imputed():
     assert tracker.tokens_complete is False
 
 
-def test_nine_metrics_use_scored_denominators_and_missing_coverage():
+def test_custom_agent_can_explicitly_report_zero_requests():
+    tracker = AgentMetricsTracker()
+    assert tracker.llm_calls is None
+    tracker.mark_telemetry_known()
+    assert tracker.llm_calls == tracker.total_tokens == tracker.inference_time_s == 0
+
+
+def test_metrics_use_scored_denominators_and_missing_coverage():
     rows = [
         {
             "status": "ok",
@@ -75,6 +88,15 @@ def test_nine_metrics_use_scored_denominators_and_missing_coverage():
     assert report["tokens_per_success"] is None
     assert report["first_pass_N"] == 2
     assert report["task_completion_time_success_N"] == 1
+    assert report["correction_count"] == 0.5
+    assert report["correction_count_p90"] == pytest.approx(0.9)
+    assert report["correction_valid_N"] == 2
+
+
+def test_incomplete_tool_report_omits_correction_metrics():
+    report = aggregate_agent_metrics([{"status": "incomplete", "tool_mode": "ik"}])
+    assert report["incomplete_N"] == 1
+    assert not {"correction_count", "correction_count_p90", "correction_valid_N"} & report.keys()
 
 
 def test_markdown_includes_agent_metrics_table():
@@ -117,3 +139,48 @@ def test_cli_loads_in_process_controller_class():
         assert controller.manifest.name == "hammer_nail_script"
     finally:
         controller.close()
+
+
+@pytest.mark.parametrize("track", [
+    TrackId.TRACK4_LANGUAGE_ATOMIC,
+    TrackId.TRACK5_FUNCTIONAL,
+    TrackId.TRACK6_VIDEO_CONDITIONED,
+])
+@pytest.mark.parametrize(
+    ("flags", "message"),
+    [([], "is required for evaluation"), (["--agent", "oracle"], "Use --agent module:AgentClass")],
+)
+def test_eval_cli_rejects_missing_or_retired_agent_before_loading_dataset(
+    track, flags, message, monkeypatch, capsys
+):
+    from controller_bench.runners import task_cli
+
+    def unexpected_load(*args):
+        pytest.fail("agent must be validated before loading a dataset")
+
+    monkeypatch.setattr(task_cli.TaskDatasetBuilder, "load_dataset", unexpected_load)
+    monkeypatch.setattr(sys, "argv", ["cbench eval", *flags])
+    with pytest.raises(SystemExit) as error:
+        task_cli.evaluate(track)
+    assert error.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("flag", "expected"), [("--help", "--agent"), ("--list-tasks", "tip_block")])
+def test_eval_cli_help_and_listing_need_no_agent(flag, expected, monkeypatch, capsys):
+    from controller_bench.runners import task_cli
+
+    monkeypatch.setattr(sys, "argv", ["cbench eval", flag])
+    with pytest.raises(SystemExit) as error:
+        task_cli.evaluate(TrackId.TRACK4_LANGUAGE_ATOMIC)
+    assert error.value.code == 0
+    assert expected in capsys.readouterr().out
+
+
+def test_retired_agent_is_no_longer_defined_or_exported():
+    from controller_bench import adapters
+    from controller_bench.adapters import agent_api
+
+    assert not hasattr(agent_api, "OracleAgent")
+    assert not hasattr(adapters, "OracleAgent")
+    assert "OracleAgent" not in adapters.__all__

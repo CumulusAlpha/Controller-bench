@@ -7,7 +7,7 @@ from dataclasses import asdict
 from statistics import fmean
 from typing import Any
 
-from ..adapters import BaseAgent, OracleAgent, S0Controller, ToolOptions
+from ..adapters import BaseAgent, S0Controller, ToolOptions
 from ..core.base_env import BaseTaskEnv
 from ..core.base_track import BaseDatasetBuilder, BaseTrackEvaluator
 from ..core.taxonomy import TrackId
@@ -42,7 +42,7 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
             if episode.track != self.track_id or episode.episode_id in seen:
                 raise ValueError("Task returned a mismatched track or duplicate episode ID")
             if any(goal.skill not in task.available_skills for goal in episode.goals):
-                raise ValueError(f"Undeclared oracle skill for task {task_id!r}")
+                raise ValueError(f"Undeclared evaluation goal skill for task {task_id!r}")
             seen.add(episode.episode_id)
             episode.metadata.update(task_id=task_id, seed=current)
             SceneManager().configure(episode)
@@ -71,7 +71,7 @@ class TaskEvaluator(BaseTrackEvaluator):
         episodes: list[EpisodeSpec],
         controller: S0Controller,
         *,
-        agent: BaseAgent | None = None,
+        agent: BaseAgent,
         backend_type: str | None = None,
         max_steps: int | None = None,
         closed_loop: bool = False,
@@ -79,6 +79,8 @@ class TaskEvaluator(BaseTrackEvaluator):
         single_pass: bool = False,
         tool_options: ToolOptions | None = None,
     ) -> dict[str, Any]:
+        if not isinstance(agent, BaseAgent):
+            raise TypeError("agent must be an explicit BaseAgent instance")
         if not episodes or any(ep.track != self.track_id for ep in episodes):
             raise ValueError(f"Expected a nonempty {self.track_id.value} dataset")
         runtime = TaskRuntime(BaseTaskEnv(backend_type=backend_type))
@@ -106,7 +108,7 @@ class TaskEvaluator(BaseTrackEvaluator):
                 header["leaderboard_bucket"] = "IK | " + tool_options.observation
         return {
             **header,
-            "agent": type(agent).__name__ if agent is not None else OracleAgent.__name__,
+            "agent": type(agent).__name__,
             "sim_backend": f"unilab[{runtime.env.backend_type}]",
             "summary": {
                 "overall": _summarize(results),

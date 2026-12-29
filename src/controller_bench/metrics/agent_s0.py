@@ -138,7 +138,7 @@ class AgentMetricsTracker:
         return True
 
     def mark_telemetry_known(self) -> None:
-        """Mark a zero-request run as measured, used by non-model Oracle agents."""
+        """Record that request telemetry is available, even for an explicit zero-request run."""
         self.telemetry_available = True
 
     def record_correction(
@@ -187,20 +187,28 @@ class AgentMetricsTracker:
             return None
         return float(sum(durations))
 
-    def as_dict(self, *, success: bool | None = None, score: float | None = None) -> dict[str, Any]:
-        return {
+    def as_dict(
+        self,
+        *,
+        success: bool | None = None,
+        score: float | None = None,
+        include_plan_updates: bool = True,
+    ) -> dict[str, Any]:
+        result = {
             "requests": [asdict(request) for request in self.requests],
             "total_tokens": self.total_tokens,
             "llm_calls": self.llm_calls,
-            "correction_count": self.correction_count,
             "inference_time_s": self.inference_time_s,
             "token_usage_complete": self.tokens_complete,
             "token_missing_requests": self.token_missing_requests,
-            "feedback_events": list(self.feedback_events),
-            "correction_events": list(self.correction_events),
             "success": success,
             "score_0_100": score,
         }
+        if include_plan_updates:
+            result["feedback_events"] = list(self.feedback_events)
+            result["correction_count"] = self.correction_count
+            result["correction_events"] = list(self.correction_events)
+        return result
 
 
 def _valid_rows(rows: list[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
@@ -220,7 +228,7 @@ def _percentile(values: list[float], p: float) -> float | None:
 
 
 def aggregate_agent_metrics(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
-    """Compute the nine Track 4-6 metrics with the prescribed denominators."""
+    """Aggregate Track 4–6 metrics with denominators for available observations."""
     scored = _valid_rows(rows)
     n = len(scored)
     successes = [row for row in scored if row.get("success") is True]
@@ -236,8 +244,6 @@ def aggregate_agent_metrics(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     known_tokens = [int(row["total_tokens"]) for row in token_rows]
     call_rows = [row for row in scored if row.get("llm_calls") is not None]
     call_values = [float(row["llm_calls"]) for row in call_rows]
-    correction_rows = [row for row in scored if row.get("closed_loop") and not row.get("tool_mode")]
-    correction_values = [float(row.get("correction_count", 0)) for row in correction_rows]
     first_rows = [row for row in scored if row.get("first_pass_eligible")]
     first_successes = [row for row in first_rows if row.get("success") is True]
     successful_times = [
@@ -273,9 +279,6 @@ def aggregate_agent_metrics(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         "llm_calls_sum": int(sum(call_values)) if n and len(call_rows) == n else None,
         "llm_calls_valid_N": len(call_rows),
         "llm_calls_coverage": len(call_rows) / n if n else None,
-        "correction_count": _mean_or_none(correction_values),
-        "correction_count_p90": _percentile(correction_values, 90),
-        "correction_valid_N": len(correction_rows),
         "first_pass_success_rate": None
         if not first_rows
         else 100.0 * len(first_successes) / len(first_rows),
@@ -296,6 +299,19 @@ def aggregate_agent_metrics(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         "llm_inference_time_coverage": None if n == 0 else len(inference_rows) / n,
         "incomplete_N": len(rows) - n,
     }
+    if not rows or any(not row.get("tool_mode") for row in rows):
+        corrections = [
+            float(row["correction_count"])
+            for row in scored
+            if row.get("closed_loop")
+            and not row.get("tool_mode")
+            and row.get("correction_count") is not None
+        ]
+        result.update(
+            correction_count=_mean_or_none(corrections),
+            correction_count_p90=_percentile(corrections, 90),
+            correction_valid_N=len(corrections),
+        )
     if rows and all("model_turns" in row for row in rows):
         for key in ("model_turns", "tool_calls", "steps_taken", "end_to_end_time_s", "simulation_time_s"):
             result[key] = _mean_or_none([row[key] for row in scored])

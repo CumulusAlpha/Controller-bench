@@ -65,6 +65,7 @@ def test_observation_and_control_schedule_and_early_success(rig):
     assert [e["end_step"] for e in row["tool_events"]] == [0, 0, 3, 5]
     assert ctrl.act.call_count == 3
     assert row["llm_calls"] is None
+    assert not {"correction_count", "correction_events", "feedback_events"} & row["agent_metrics"].keys()
     assert (
         a.inputs[0] == []
         and a.inputs[1][1]["pose"] == ep.scene.objects[0].initial_pose.model_dump()
@@ -193,7 +194,7 @@ def test_chat_history_usage_and_turns_reset_per_episode(monkeypatch, rig):
         stats["llm_inference_time_sum_s"] / 4
     )
     assert stats["simulation_time_s"] == pytest.approx(0.1)
-    assert stats["correction_count"] is None
+    assert not {"correction_count", "correction_count_p90", "correction_valid_N"} & stats.keys()
 
 
 def test_retry_is_an_extra_request_but_not_an_extra_turn(rig):
@@ -257,3 +258,37 @@ def test_hand_skill_delivered_through_manifest_without_object_pose(rig):
         obs.goal["target_robot_qpos"] == [0.1] * 20
         and "target_object_pose" not in obs.goal
     )
+
+
+def test_tool_cli_report_omits_correction_fields(tmp_path, monkeypatch, capsys):
+    from controller_bench.runners import task_cli, task_runner
+
+    builder = task_runner.TaskDatasetBuilder(T4)
+    episodes = builder.build(task_id="tip_block")
+    dataset = builder.save_dataset(episodes, tmp_path / "dataset.json")
+    env = ScriptedEnv(lambda _: episodes[0].scene.objects[0].initial_pose)
+    monkeypatch.setattr(task_runner, "BaseTaskEnv", lambda **kwargs: env)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "cbench eval", "--agent", "fixtures.tool_agent:WaitProbe", "--tool-mode", "s0",
+            "--dataset", str(dataset), "--max-steps", "2", "--output-dir", str(tmp_path),
+        ],
+    )
+
+    task_cli.evaluate(T4)
+
+    payload = (tmp_path / "eval_report.json").read_text()
+    report = json.loads(payload)
+    row = report["episodes"][0]
+    assert row["agent"] == "WaitProbe" and row["api_valid"]
+    assert row["failure_reason"] == "timeout" and row["steps_taken"] == 2
+    assert row["model_turns"] == 1 and row["tool_calls"] == 2
+    cli_output = capsys.readouterr().out
+    for field in (
+        "correction_count", "correction_count_p90", "correction_valid_N", "correction_events",
+        "feedback_events",
+    ):
+        assert field not in payload
+        assert field not in cli_output
+    assert "Correction Count" not in (tmp_path / "eval_report.md").read_text()

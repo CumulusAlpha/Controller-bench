@@ -1,6 +1,34 @@
 """Offline protocol probes. No model requests, secrets or private task state."""
 
-from controller_bench.adapters import ToolAgent, ToolCall
+from controller_bench.adapters import BaseAgent, ToolAgent, ToolCall
+from controller_bench.core.types import GoalSpec
+
+
+class ObservedPoseAgent(BaseAgent):
+    """Supply an explicit control target built from public initial observations."""
+
+    def __init__(self, object_id="block"):
+        self.object_id = object_id
+
+    def plan_goals(self, prompt, initial_state, available_skills):
+        return [
+            GoalSpec(
+                goal_id="observed_pose",
+                skill=available_skills[0],
+                target_object_id=self.object_id,
+                target_object_pose=initial_state.object_poses[self.object_id],
+            )
+        ]
+
+
+class WaitProbe(ToolAgent):
+    """Read public robot state and hold the initial robot configuration."""
+
+    def begin_episode(self, prompt, tools, context):
+        self.steps = min(context["max_steps"], context["max_tool_steps"])
+
+    def next_turn(self, results):
+        return [ToolCall("get_robot_state", {}), ToolCall("wait", {"steps": self.steps})]
 
 
 class HammerProbe(ToolAgent):

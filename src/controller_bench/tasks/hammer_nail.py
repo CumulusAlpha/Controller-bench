@@ -53,7 +53,7 @@ def _visual(mesh, pos, color, name=None):
         color,
         contype=0,
         conaffinity=0,
-        mesh_path=f"assets/tools_and_scenes/meshes/hammer_nail/{mesh}.stl",
+        mesh_path=f"assets/tools/meshes/hammer_nail/{mesh}.stl",
     )
 
 

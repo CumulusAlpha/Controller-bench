@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
-OUTPUT = Path(__file__).resolve().parents[1] / "assets/tools_and_scenes/meshes/hammer_nail"
+OUTPUT = Path(__file__).resolve().parents[1] / "assets/tools/meshes/hammer_nail"
 
 
 def profile(name, rings, *, along_x=False, power=1.0):

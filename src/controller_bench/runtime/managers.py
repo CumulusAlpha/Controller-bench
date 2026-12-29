@@ -80,7 +80,7 @@ class SceneManager(BaseManager):
 
 
 class DescManager(BaseManager):
-    """Keep oracle goals, checker parameters and other modalities private."""
+    """Keep evaluation goals, checker parameters and other modalities private."""
 
     def configure(self, episode: EpisodeSpec) -> None:
         super().configure(episode)
