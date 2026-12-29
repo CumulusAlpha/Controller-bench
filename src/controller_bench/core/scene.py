@@ -106,18 +106,70 @@ def _build_fallback_hand_elements(
     return [], palm, actuators
 
 
+def _inline_hand_attachment(root: ET.Element, model_dir: Path) -> None:
+    """Expose a mounted hand to UniSim's XML joint inventory while preserving its frames."""
+    mount = root.find(".//attach/..")
+    if mount is None:
+        return
+    if len(root.findall(".//attach")) != 1:
+        raise ValueError("Expected a single mounted hand")
+    attach = mount.find("attach")
+    asset = root.find("asset")
+    model = root.find(f"asset/model[@name='{attach.attrib['model']}']")
+    if model is None or not model.get("file"):
+        raise ValueError("Mounted hand requires a named MJCF model asset")
+    hand_path = (model_dir / model.attrib["file"]).resolve()
+    hand = ET.parse(hand_path).getroot()
+    palm = hand.find(f"worldbody/body[@name='{attach.attrib['body']}']")
+    if palm is None:
+        raise ValueError(f"Missing hand root in {hand_path}")
+    prefix = attach.get("prefix", "")
+    # Hand assets and joint references share the attachment namespace.
+    for node in hand.iter():
+        for key in ("name", "mesh", "joint", "material", "class", "childclass"):
+            if key in node.attrib:
+                node.set(key, prefix + node.attrib[key])
+    compiler = hand.find("compiler")
+    mesh_dir = hand_path.parent / (compiler.get("meshdir", "") if compiler is not None else "")
+    asset.remove(model)
+    for child in hand.findall("asset/*"):
+        if child.tag == "mesh" and "file" in child.attrib:
+            child.set("file", str((mesh_dir / child.attrib["file"]).resolve()))
+        asset.append(child)
+    # Keep the hand defaults scoped to the hand instead of inheriting UR5e joint defaults.
+    defaults = hand.find("default")
+    if defaults is not None:
+        defaults.set("class", prefix + "hand_defaults")
+        palm.set("childclass", defaults.attrib["class"])
+        parent = root.find("default")
+        if parent is None:
+            parent = ET.SubElement(root, "default")
+        parent.append(defaults)
+    mount.remove(attach)
+    mount.append(palm)
+    actuators = root.find("actuator")
+    if actuators is None:
+        raise ValueError("Arm model must declare its actuators")
+    actuators.extend(hand.findall("actuator/*"))
+
+
 def _load_robot_elements(
     robot: RobotConfig,
     hand_pose: Pose6D,
+    base_pose: Pose6D | None = None,
 ) -> tuple[list[ET.Element], ET.Element, list[ET.Element], list[ET.Element]]:
     """Extract assets, root body, defaults, and actuators from a real robot MJCF (e.g. Wuji Hand 2)."""
     mjcf_path = resolve_robot_mjcf(robot)
     if mjcf_path is None:
+        if robot.arm_joint_names:
+            raise FileNotFoundError(f"Arm MJCF missing for {robot.robot_id}: {robot.mjcf_candidates}")
         assets, palm, acts = _build_fallback_hand_elements(robot, hand_pose)
         return assets, palm, acts, []
 
     tree = ET.parse(mjcf_path)
     root = tree.getroot()
+    if robot.arm_joint_names:
+        _inline_hand_attachment(root, mjcf_path.parent)
     compiler = root.find("compiler")
     meshdir = Path(compiler.get("meshdir", "")) if compiler is not None else Path("")
     mesh_base = (mjcf_path.parent / meshdir).resolve()
@@ -148,6 +200,8 @@ def _load_robot_elements(
             palm_body = copy.deepcopy(b)
             break
     if palm_body is None:
+        if robot.arm_joint_names:
+            raise ValueError(f"Missing arm base {robot.base_body!r} in {mjcf_path}")
         bodies = worldbody.findall("body")
         if not bodies:
             raise ValueError(f"Robot MJCF has no bodies: {mjcf_path}")
@@ -157,8 +211,11 @@ def _load_robot_elements(
     # and position palm at the episode initial_hand_pose.
     for fj in list(palm_body.findall("freejoint")):
         palm_body.remove(fj)
-    palm_body.set("pos", _fmt_vec(hand_pose.pos))
-    palm_body.set("quat", _fmt_vec(hand_pose.quat_wxyz))
+    # A mounted palm follows the chain. Preserve the MJCF root pose unless overridden.
+    root_pose = base_pose if robot.arm_joint_names else hand_pose
+    if root_pose is not None:
+        palm_body.set("pos", _fmt_vec(root_pose.pos))
+        palm_body.set("quat", _fmt_vec(root_pose.quat_wxyz))
 
     actuators: list[ET.Element] = []
     act_el = root.find("actuator")
@@ -330,6 +387,8 @@ def compose_scene_mjcf(
 ) -> tuple[Path, RobotConfig]:
     """Compose a standalone MJCF file ready for `unisim.create_backend("motrix", ...)`."""
     robot = robot_config or load_robot_config(scene_spec.robot_id)
+    if robot.arm_joint_names and (not robot.eef_body or scene_spec.hand_mode not in robot.supported_modes):
+        raise ValueError(f"{robot.robot_id} requires an end-effector body and a supported hand mode")
     grav = gravity or [0.0, 0.0, -9.81]
 
     mj = ET.Element("mujoco", model=f"cbench_{robot.robot_id}")
@@ -344,7 +403,7 @@ def compose_scene_mjcf(
     )
 
     robot_assets, palm_body, robot_acts, robot_defaults = _load_robot_elements(
-        robot, scene_spec.initial_hand_pose
+        robot, scene_spec.initial_hand_pose, scene_spec.initial_robot_base_pose
     )
     for d in robot_defaults:
         mj.append(d)

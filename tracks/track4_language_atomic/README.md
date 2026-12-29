@@ -1,8 +1,7 @@
-# Track 4 — Language-Conditioned Atomic Control (Reserved)
+# Track 4 — Language-Conditioned Atomic Control
 
-Evaluates Part II (`High-level LLM/VLM Agent + Frozen S0`) on ~300 natural-language instructions over tabletop/background scenes, measuring `API Validity` and `Oracle-LLM Gap` via `controller_bench.adapters.OracleAgent`.
+The agent receives the language prompt. The original atomic goal and hold duration determine success.
 
-Reserved core hooks already wired in `BaseTaskEnv`:
-- `BackgroundSpec` (tabletop/workbench/distractors/cameras)
-- `PromptContext.language_instruction`
-- `BaseAgent` & `OracleAgent`
+Use `cbench prepare track4 --list-tasks --task-module <module>` to discover tasks.
+See the [shared manager architecture and CLI](../../docs/task_managers.md) for plugin registration, evaluation and reporting.
+The production registry is empty until a plugin is loaded.

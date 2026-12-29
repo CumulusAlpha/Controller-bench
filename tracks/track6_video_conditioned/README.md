@@ -1,7 +1,7 @@
-# Track 6 — Video-Conditioned Functional Manipulation (Reserved)
+# Track 6 — Video-Conditioned Functional Manipulation
 
-Directly reuses Track 5's scenes, backgrounds, and functional checkers, replacing language instructions with human demonstration videos to measure the `Video-to-Language Performance Gap`.
+Provide a demonstration with `--demo-video`. Reuse the Track 5 plugin, scene, seed and checker. A video-aware agent consumes the path and stage annotations.
 
-Reserved core hooks already wired in `BaseTaskEnv`:
-- `PromptContext.demo_video_path` & `PromptContext.demo_stage_annotations`
-- Direct reuse of Track 5 `SceneSpec` & `check_functional_success(state)`
+Use `cbench prepare track6 --list-tasks --task-module <module>` to discover tasks.
+See the [shared manager architecture and CLI](../../docs/task_managers.md) for plugin registration, evaluation and reporting.
+The production registry is empty until a plugin is loaded.

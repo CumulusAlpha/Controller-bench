@@ -12,6 +12,7 @@ import unisim
 from unisim.dr.types import TensorResetRandomizationPayload
 from unisim.scene import SceneCfg
 
+from .arm_ik import MotrixArmIK
 from .scene import compose_scene_mjcf
 from .types import FullSimState, Pose6D, RobotConfig, SceneSpec
 
@@ -61,10 +62,25 @@ class UniLabSimWrapper:
         self.actuator_joint_names = list(self.backend.get_actuator_joint_names())
         self.num_actuators = int(self.backend.num_actuators)
         self.ctrl_low, self.ctrl_high = self._resolve_ctrl_limits()
+        self._arm_ik: MotrixArmIK | None = None
+        self._reset_complete = False
+        self._arm_indices: list[int] = []
+        if self.robot_config.arm_joint_names:
+            joints = self.robot_config.arm_joint_names + self.robot_config.hand_joint_names
+            if (
+                len(set(joints)) != len(joints)
+                or len(joints) != self.robot_config.num_actuated_joints
+                or sorted(joints) != sorted(self.actuator_joint_names)
+            ):
+                raise ValueError("Arm and hand joint partitions must cover every actuator exactly once")
+            self._arm_indices = [
+                self.actuator_joint_names.index(name) for name in self.robot_config.arm_joint_names
+            ]
 
         # Bind body poses for robot palm, fingertips, and manipulated objects
         self.object_names = [o.name for o in scene_spec.objects]
-        self.tracked_body_names = [self.robot_config.base_body]
+        self.eef_body = self.robot_config.eef_body or self.robot_config.base_body
+        self.tracked_body_names = [self.eef_body]
         for tip_body in self.robot_config.fingertip_bodies.values():
             if self._has_body(tip_body) and tip_body not in self.tracked_body_names:
                 self.tracked_body_names.append(tip_body)
@@ -84,6 +100,33 @@ class UniLabSimWrapper:
         self._gain_scale = np.ones(self.num_actuators, dtype=np.float32)
         self._step_count = 0
 
+    def solve_arm_ik(self, target: Pose6D, robot_qpos: list[float]) -> list[float]:
+        """Return arm-only values in configured joint order, without stepping the scene."""
+        if not self._arm_indices:
+            raise ValueError("No arm configured for end-effector control")
+        if self.backend_type != "motrix":
+            raise NotImplementedError("End-effector IK requires the Motrix CPU backend")
+        if len(robot_qpos) != self.num_actuators or not np.isfinite(robot_qpos).all():
+            raise ValueError("Expected a finite full actuator vector as the IK seed")
+        if not self._reset_complete:
+            raise RuntimeError("Reset the simulation before requesting IK")
+        if self._arm_ik is None:
+            self._arm_ik = MotrixArmIK(self.backend.model, self.eef_body, self.robot_config.arm_joint_names)
+        indices = self._arm_indices
+        solution = self._arm_ik.solve(target, np.asarray(robot_qpos)[indices])
+        if self.robot_config.eef_bias_compensation:
+            # Offset the position servo setpoints by the current generalized bias / Kp.
+            # Only the live, stepped SceneData carries the Motrix dynamics terms.
+            kp = np.asarray(self.backend.get_actuator_gains()[0])[indices]
+            if not np.isfinite(kp).all() or np.any(kp <= 0):
+                raise ValueError("EEF bias compensation requires positive position gains")
+            solution = solution + self._arm_ik.bias_force(self.backend.data) / kp
+        if not np.isfinite(solution).all():
+            raise ValueError("Nonfinite arm setpoint")
+        if np.any(solution < self.ctrl_low[indices]) or np.any(solution > self.ctrl_high[indices]):
+            raise ValueError("End-effector IK solution exceeds arm position limits")
+        return solution.tolist()
+
     def _has_body(self, name: str) -> bool:
         try:
             self.backend.get_body_id(name)
@@ -96,8 +139,11 @@ class UniLabSimWrapper:
             cr = np.asarray(self.backend.get_actuator_ctrl_range(), dtype=np.float32)
             if cr.ndim == 2 and cr.shape == (self.num_actuators, 2):
                 return cr[:, 0].copy(), cr[:, 1].copy()
-        except Exception:
-            pass
+        except (AttributeError, NotImplementedError):
+            if self.robot_config.arm_joint_names:
+                raise
+        if self.robot_config.arm_joint_names:
+            raise ValueError("Expected position limits for every arm and hand actuator")
         return (
             np.full(self.num_actuators, -1.5, dtype=np.float32),
             np.full(self.num_actuators, 1.5, dtype=np.float32),
@@ -108,6 +154,8 @@ class UniLabSimWrapper:
             idx = self.backend.get_joint_state_qpos_indices(self.actuator_joint_names)
             return [int(i) for i in idx]
         except Exception:
+            if self._arm_indices:
+                raise
             return list(range(self.num_actuators))
 
     def _resolve_robot_qvel_indices(self) -> list[int]:
@@ -115,6 +163,8 @@ class UniLabSimWrapper:
             idx = self.backend.get_joint_state_qvel_indices(self.actuator_joint_names)
             return [int(i) for i in idx]
         except Exception:
+            if self._arm_indices:
+                raise
             return list(range(self.num_actuators))
 
     def _resolve_object_free_slices(self) -> dict[str, tuple[int, int]]:
@@ -141,12 +191,20 @@ class UniLabSimWrapper:
     ) -> FullSimState:
         """Reset simulation state (optionally applying UniSim DR payload for Track 3 physics shifts)."""
         self._step_count = 0
+        self._reset_complete = False
         self._gain_scale = np.ones(self.num_actuators, dtype=np.float32)
 
         qpos = np.tile(self._default_qpos[None, :], (self.num_envs, 1))
         qvel = np.tile(self._default_qvel[None, :], (self.num_envs, 1))
 
         init_q = robot_qpos if robot_qpos is not None else (self.robot_config.default_qpos or None)
+        if self._arm_indices and init_q is not None:
+            if len(init_q) != self.num_actuators or not np.isfinite(init_q).all():
+                raise ValueError("Arm reset requires one finite position per actuator")
+            if robot_qpos is None:
+                names = self.robot_config.arm_joint_names + self.robot_config.hand_joint_names
+                defaults = dict(zip(names, init_q, strict=True))
+                init_q = [defaults[name] for name in self.actuator_joint_names]
         if init_q is not None and len(init_q) == len(self._robot_qpos_idx):
             for k, qi in enumerate(self._robot_qpos_idx):
                 qpos[:, qi] = float(init_q[k])
@@ -167,17 +225,22 @@ class UniLabSimWrapper:
         )
         # Forward kinematics settle without advancing time
         self.backend.step_tensor(torch.from_numpy(qpos[:, self._robot_qpos_idx]), nsteps=1)
+        self._reset_complete = True
         return self.get_full_state(env_idx=0)
 
     def step(self, joint_targets: np.ndarray | list[float], *, substeps: int | None = None) -> FullSimState:
         """Advance physics by `substeps` using position targets (respecting active actuator faults)."""
         targets = np.asarray(joint_targets, dtype=np.float32).reshape(-1)
         if targets.shape[0] != self.num_actuators:
+            if self._arm_indices:
+                raise ValueError("Arm controls require one position per actuator")
             padded = np.zeros(self.num_actuators, dtype=np.float32)
             n = min(targets.shape[0], self.num_actuators)
             padded[:n] = targets[:n]
             targets = padded
 
+        if self._arm_indices and not np.isfinite(targets).all():
+            raise ValueError("Nonfinite arm or hand controls")
         # Apply actuator gain degradation (Track 3C fault model) by attenuating delta from current qpos
         if not np.allclose(self._gain_scale, 1.0):
             cur_q = self._current_robot_qpos(env_idx=0)
@@ -278,7 +341,7 @@ class UniLabSimWrapper:
             i = self._body_name_to_idx[name]
             return Pose6D(pos=pos_w[i].tolist(), quat_wxyz=quat_w[i].tolist())
 
-        hand_pose = _body_pose(self.robot_config.base_body)
+        hand_pose = _body_pose(self.eef_body)
         fingertips: dict[str, Pose6D] = {}
         for finger, body_name in self.robot_config.fingertip_bodies.items():
             if body_name in self._body_name_to_idx:
@@ -329,4 +392,5 @@ class UniLabSimWrapper:
             self._body_pose_source.close()
         except Exception:
             pass
+        self._reset_complete = False
         self._tmpdir.cleanup()

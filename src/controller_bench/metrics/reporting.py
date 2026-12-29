@@ -140,6 +140,8 @@ def format_markdown_report(report: dict[str, Any]) -> str:
     lines.append(f"# Controller-bench Evaluation Report — `{track}`")
     lines.append("")
     lines.append(f"- **Controller**: `{ctrl.get('name', 'unknown')}` (`v{ctrl.get('version', '0.1.0')}`)")
+    if "agent" in report:
+        lines.append(f"- **Agent**: `{report['agent']}`")
     lines.append(f"- **Leaderboard Bucket**: `{report.get('leaderboard_bucket', '')}`")
     lines.append(f"- **Sim Backend**: `{report.get('sim_backend', 'unilab[motrix]')}`")
     lines.append(f"- **Episodes Evaluated**: `{report.get('num_episodes', 0)}`")
@@ -156,7 +158,7 @@ def format_markdown_report(report: dict[str, Any]) -> str:
             lines.append(f"| `{k}` | {v:.4f} |" if isinstance(v, float) else f"| `{k}` | {v} |")
         lines.append("")
 
-    for section_key in ("by_skill", "by_chain_length", "by_sub_suite", "by_split", "by_source_dataset"):
+    for section_key in ("by_task", "by_skill", "by_chain_length", "by_sub_suite", "by_split", "by_source_dataset"):
         sec = summary.get(section_key)
         if not sec:
             continue
