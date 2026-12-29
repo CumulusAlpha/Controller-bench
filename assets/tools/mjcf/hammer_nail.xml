@@ -1,0 +1,43 @@
+<mujoco model="hammer_nail">
+  <compiler angle="radian" meshdir="../meshes/hammer_nail" />
+  <asset>
+    <mesh name="hammer_grip" file="grip.stl" />
+    <mesh name="hammer_head" file="head.stl" />
+    <mesh name="hammer_striker" file="pad.stl" />
+    <mesh name="hammer_buffer" file="pad.stl" />
+    <mesh name="nail_cap" file="cap.stl" />
+  </asset>
+  <worldbody>
+    <geom name="bench_floor" type="plane" pos="0 0 -0.05" size="3.0 3.0 0.05" rgba="0.92 0.93 0.95 1.0" friction="0.8 0.005 0.0001" />
+    <geom name="bench_table" type="box" pos="0.000000 0.380000 -0.020000" size="0.500000 0.550000 0.020000" rgba="0.206000 0.232000 0.246000 1.000000" />
+    <geom name="block_base" type="box" pos="0.178591 0.657207 0.021000" size="0.075000 0.060000 0.021000" rgba="0.860000 0.880000 0.900000 1.000000" />
+    <geom name="block_top" type="box" pos="0.178591 0.657207 0.050000" size="0.075000 0.060000 0.008000" rgba="0.900000 0.390000 0.115000 1.000000" />
+    <geom name="mark_0_0" type="cylinder" pos="0.130591 0.620207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <geom name="mark_0_1" type="cylinder" pos="0.130591 0.657207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <geom name="mark_0_2" type="cylinder" pos="0.130591 0.694207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <geom name="mark_1_0" type="cylinder" pos="0.178591 0.620207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <geom name="mark_1_2" type="cylinder" pos="0.178591 0.694207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <geom name="mark_2_0" type="cylinder" pos="0.226591 0.620207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <geom name="mark_2_1" type="cylinder" pos="0.226591 0.657207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <geom name="mark_2_2" type="cylinder" pos="0.226591 0.694207 0.057800" size="0.005000 0.000220" rgba="0.470000 0.180000 0.060000 1.000000" contype="0" conaffinity="0" />
+    <body name="hammer" pos="-0.086000 0.655000 0.018152" quat="-0.015909 -0.015909 -0.706928 0.706928">
+      <freejoint name="hammer_freejoint" />
+      <geom name="hammer_handle_collision" type="box" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0408" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.600000 0.005000 0.000100" solref="0.004 1" priority="1" size="0.090000 0.014000 0.014000" />
+      <geom name="hammer_core" type="box" pos="-0.110000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.028900000000000006" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.600000 0.005000 0.000100" solref="0.004 1" priority="1" size="0.020000 0.020000 0.030000" />
+      <geom name="hammer_face" type="cylinder" pos="-0.110000 0.000000 -0.036000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0076500000000000005" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="5" friction="1.600000 0.005000 0.000100" solref="0.004 1" priority="1" size="0.023000 0.006000" />
+      <geom name="hammer_back" type="cylinder" pos="-0.110000 0.000000 0.036000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0076500000000000005" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.600000 0.005000 0.000100" solref="0.004 1" priority="1" size="0.023000 0.006000" />
+      <geom name="hammer_grip" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.075000 0.115000 0.150000 1.000000" contype="0" conaffinity="0" friction="1.600000 0.005000 0.000100" mesh="hammer_grip" />
+      <geom name="hammer_head" type="mesh" pos="-0.110000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.470000 0.540000 0.610000 1.000000" contype="0" conaffinity="0" friction="1.600000 0.005000 0.000100" mesh="hammer_head" />
+      <geom name="hammer_striker" type="mesh" pos="-0.110000 0.000000 -0.036000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="1.000000 0.460000 0.065000 1.000000" contype="0" conaffinity="0" friction="1.600000 0.005000 0.000100" mesh="hammer_striker" />
+      <geom name="hammer_buffer" type="mesh" pos="-0.110000 0.000000 0.036000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.075000 0.115000 0.150000 1.000000" contype="0" conaffinity="0" friction="1.600000 0.005000 0.000100" mesh="hammer_buffer" />
+      <geom name="hammer_collar" type="box" pos="-0.078000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="1.000000 0.460000 0.065000 1.000000" contype="0" conaffinity="0" friction="1.600000 0.005000 0.000100" size="0.012000 0.012000 0.012000" />
+      <geom name="hammer_end" type="box" pos="0.073000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="1.000000 0.460000 0.065000 1.000000" contype="0" conaffinity="0" friction="1.600000 0.005000 0.000100" size="0.003000 0.014200 0.014200" />
+    </body>
+    <body name="nail" pos="0.178591 0.657207 0.091000" quat="1.000000 0.000000 0.000000 0.000000" gravcomp="1">
+      <joint name="nail_slide" type="slide" axis="0 0 -1" limited="true" solreflimit="0.004 1" range="0 0.03" damping="2.0" frictionloss="1.5" />
+      <geom name="nail_cap_collision" type="cylinder" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.009" rgba="0.000000 0.000000 0.000000 0.000000" contype="4" conaffinity="0" friction="0.900000 0.005000 0.000100" solref="0.004 1" priority="1" size="0.012000 0.003000" />
+      <geom name="nail_stem" type="cylinder" pos="0.000000 0.000000 -0.030000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.009" rgba="0.470000 0.540000 0.610000 1.000000" contype="0" conaffinity="0" friction="0.900000 0.005000 0.000100" solref="0.004 1" priority="1" size="0.004000 0.029000" />
+      <geom name="nail_cap" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.240000 0.300000 0.360000 1.000000" contype="0" conaffinity="0" friction="0.900000 0.005000 0.000100" mesh="nail_cap" />
+    </body>
+  </worldbody>
+</mujoco>

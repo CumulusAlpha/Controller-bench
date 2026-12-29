@@ -1,0 +1,11 @@
+<mujoco model="MANO_RIGHT_neutral">
+  <compiler angle="radian" meshdir="../meshes"/>
+  <asset>
+    <mesh name="MANO_RIGHT_neutral" file="MANO_RIGHT_neutral.obj"/>
+  </asset>
+  <worldbody>
+    <body name="MANO_RIGHT_neutral">
+      <geom type="mesh" mesh="MANO_RIGHT_neutral" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+</mujoco>
