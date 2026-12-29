@@ -63,7 +63,7 @@ class ControllerManifest(BaseModel):
     goal_type: GoalType = GoalType.OBJECT_CENTRIC
     obs_modality: ObsModality = ObsModality.STATE
     generalist_level: GeneralistLevel = GeneralistLevel.GENERALIST
-    robot_id: str = "wuji_hand_v2"
+    robot_id: str = "wuji2"
     control_dt: float = 0.02
     requires_privileged_object_pose: bool | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)

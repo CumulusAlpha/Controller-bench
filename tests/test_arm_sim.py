@@ -51,7 +51,7 @@ def test_ik_rotates_distal_joint_with_its_parent():
 
 
 def test_missing_arm_never_falls_back_to_fixed_hand(tmp_path):
-    cfg = load_robot_config("ur5e_wuji")
+    cfg = load_robot_config("ur5e_wuji2")
     cfg.mjcf_candidates = []
     assert len(cfg.arm_joint_names) == 6
     assert len(cfg.hand_joint_names) == 20
@@ -62,9 +62,9 @@ def test_missing_arm_never_falls_back_to_fixed_hand(tmp_path):
 
 @pytest.fixture
 def robot():
-    cfg = load_robot_config("ur5e_wuji")
+    cfg = load_robot_config("ur5e_wuji2")
     if resolve_robot_mjcf(cfg) is None:
-        pytest.skip("External UR5e/Wuji model not installed")
+        pytest.skip("Bundled UR5e/Wuji2 model not installed")
     return cfg
 
 

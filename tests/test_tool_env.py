@@ -215,9 +215,9 @@ def test_motrix_tools_hold_ik_and_stop_at_budget():
     from controller_bench.core.registry import load_robot_config
     from controller_bench.core.scene import resolve_robot_mjcf
 
-    robot = load_robot_config("ur5e_wuji")
+    robot = load_robot_config("ur5e_wuji2")
     if resolve_robot_mjcf(robot) is None:
-        pytest.skip("External UR5e/Wuji model not installed")
+        pytest.skip("Bundled UR5e/Wuji2 model not installed")
     episode = get_task("tip_block").build_episode(TrackId.TRACK4_LANGUAGE_ATOMIC, seed=7)
     episode.scene.robot_id = robot.robot_id
     episode.scene.initial_robot_qpos = robot.default_qpos

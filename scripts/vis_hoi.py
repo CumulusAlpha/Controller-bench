@@ -208,6 +208,7 @@ def _find_mano_root(explicit: Path | None, curation_root: Path) -> Path | None:
         candidates.append(explicit.expanduser())
     if os.environ.get("H2R_MANO_ROOT"):
         candidates.append(Path(os.environ["H2R_MANO_ROOT"]))
+    candidates.append(Path(__file__).resolve().parents[1] / "assets/mano/meshes/models")
     for parent in (curation_root, *curation_root.parents):
         candidates.extend((parent / "body_models/mano_v1_2/models", parent / "mano_v1_2/models"))
     candidates.append(Path.home() / "body_models/mano_v1_2/models")

@@ -37,7 +37,7 @@ class Registry:
 GLOBAL_REGISTRY = Registry()
 
 
-def load_robot_config(robot_id: str = "wuji_hand_v2", config_dir: Path | None = None) -> RobotConfig:
+def load_robot_config(robot_id: str = "wuji2", config_dir: Path | None = None) -> RobotConfig:
     base = config_dir or (REPO_ROOT / "configs" / "robots")
     path = base / f"{robot_id}.yaml"
     if not path.exists():

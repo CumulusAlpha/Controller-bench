@@ -72,7 +72,7 @@ class TaskEvaluator(BaseTrackEvaluator):
         controller: S0Controller,
         *,
         agent: BaseAgent | None = None,
-        backend_type: str = "motrix",
+        backend_type: str | None = None,
         max_steps: int | None = None,
         closed_loop: bool = False,
         feedback_interval: int | None = None,
@@ -107,7 +107,7 @@ class TaskEvaluator(BaseTrackEvaluator):
         return {
             **header,
             "agent": type(agent).__name__ if agent is not None else OracleAgent.__name__,
-            "sim_backend": f"unilab[{backend_type}]",
+            "sim_backend": f"unilab[{runtime.env.backend_type}]",
             "summary": {
                 "overall": _summarize(results),
                 "by_task": {name: _summarize(rows) for name, rows in by_task.items()},

@@ -102,7 +102,10 @@ def evaluate(track: TrackId) -> None:
     parser.add_argument("--max-tool-steps", type=int)
     parser.add_argument("--controller", default="hold")
     parser.add_argument("--socket")
-    parser.add_argument("--backend", default="motrix")
+    parser.add_argument(
+        "--backend",
+        help="Override the backend from configs/sim/unilab_motrix.yaml",
+    )
     parser.add_argument("--max-episodes", type=int)
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--closed-loop", action="store_true", help="Enable periodic Agent feedback windows")

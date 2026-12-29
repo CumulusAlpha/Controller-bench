@@ -13,7 +13,7 @@ from controller_bench.adapters.controller_api import (
 )
 from controller_bench.adapters.obs_filter import filter_observation_for_manifest
 from controller_bench.core.base_env import BaseTaskEnv
-from controller_bench.core.registry import load_robot_config
+from controller_bench.core.registry import load_robot_config, load_sim_config
 from controller_bench.core.taxonomy import ControllerManifest, GoalType, ObsModality, TrackId
 from controller_bench.core.types import (
     BackgroundSpec,
@@ -30,7 +30,7 @@ from controller_bench.runners.s0_runner import S0Runner
 
 
 def _make_sample_episode(events: list[PerturbationEvent] | None = None, num_goals: int = 1) -> EpisodeSpec:
-    robot = load_robot_config("wuji_hand_v2")
+    robot = load_robot_config("wuji2")
     init_pose = Pose6D(pos=[0.0, 0.0, 0.30], quat_wxyz=[1.0, 0.0, 0.0, 0.0])
     goals = [
         GoalSpec(
@@ -51,7 +51,7 @@ def _make_sample_episode(events: list[PerturbationEvent] | None = None, num_goal
         source_sequence="unit_seq",
         skill="in_hand_rotation",
         scene=SceneSpec(
-            robot_id="wuji_hand_v2",
+            robot_id="wuji2",
             objects=[
                 ObjectSpec(
                     object_id="cube_0",
@@ -72,12 +72,20 @@ def _make_sample_episode(events: list[PerturbationEvent] | None = None, num_goal
 
 
 def test_robot_configs_load() -> None:
-    wuji = load_robot_config("wuji_hand_v2")
+    wuji = load_robot_config("wuji2")
     assert wuji.status == "active"
     assert wuji.num_actuated_joints == 20
-    for reserved in ("allegro", "leap", "sharpa"):
-        cfg = load_robot_config(reserved)
-        assert cfg.status == "reserved"
+
+
+def test_sim_config_is_applied_by_default() -> None:
+    config = load_sim_config()
+    env = BaseTaskEnv()
+    assert env.backend_type == config["backend"]
+    assert env.sim_dt == config["sim_dt"]
+    assert env.substeps == config["substeps"]
+    assert env.num_envs == config["num_envs"]
+    assert env.gravity == config["gravity"]
+    assert BaseTaskEnv(backend_type="motrix_gpu").backend_type == "motrix_gpu"
 
 
 def test_obs_filter_prevents_information_leakage() -> None:

@@ -1,0 +1,59 @@
+robot_id: wuji2
+display_name: Wuji Hand 2.2 (right)
+status: active
+default_side: right
+supported_modes:
+- single_right
+base_body: r_mount
+eef_body: r_wrist
+mjcf_candidates:
+  - assets/robots/mjcf/wuji2/right.xml
+num_actuated_joints: 20
+joint_names:
+- r_thumb_cmc_flex
+- r_thumb_cmc_abd
+- r_thumb_mcp
+- r_thumb_ip
+- r_index_finger_mcp_flex
+- r_index_finger_mcp_abd
+- r_index_finger_pip
+- r_index_finger_dip
+- r_middle_finger_mcp_flex
+- r_middle_finger_mcp_abd
+- r_middle_finger_pip
+- r_middle_finger_dip
+- r_ring_finger_mcp_flex
+- r_ring_finger_mcp_abd
+- r_ring_finger_pip
+- r_ring_finger_dip
+- r_pinky_mcp_flex
+- r_pinky_mcp_abd
+- r_pinky_pip
+- r_pinky_dip
+fingertip_bodies:
+  thumb: r_thumb_tip_sensor_frame
+  index: r_index_finger_tip_sensor_frame
+  middle: r_middle_finger_tip_sensor_frame
+  ring: r_ring_finger_tip_sensor_frame
+  pinky: r_pinky_tip_sensor_frame
+default_qpos:
+- 0.5
+- -0.3
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3
+- 0.3
+- 0
+- 0.3
+- 0.3

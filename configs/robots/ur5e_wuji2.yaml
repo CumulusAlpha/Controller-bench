@@ -6,8 +6,7 @@ base_body: base
 eef_body: wuji2:r_wrist
 eef_bias_compensation: true
 mjcf_candidates:
-- assets/robots/ur5e_wuji/ur5e_wuji.xml
-- /home/motphys/DexBioLab/assets/mjcf/robot/ur5e_wuji.xml
+  - "assets/robots/mjcf/ur5e/ur5e.xml"
 num_actuated_joints: 26
 arm_joint_names:
 - shoulder_pan

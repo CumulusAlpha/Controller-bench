@@ -122,10 +122,10 @@ class ObjectSpec(BaseModel):
 
 
 class RobotConfig(BaseModel):
-    """Embodiment specification (Wuji Hand 2 default; Allegro/LEAP/Sharpa reserved)."""
+    """Embodiment specification for Wuji Hand 2.2 and the UR5e assembly."""
 
-    robot_id: str = "wuji_hand_v2"
-    display_name: str = "Wuji Hand 2"
+    robot_id: str = "wuji2"
+    display_name: str = "Wuji Hand 2.2"
     status: Literal["active", "reserved"] = "active"
     default_side: Literal["right", "left", "bimanual"] = "right"
     supported_modes: list[str] = Field(default_factory=lambda: ["single_right"])
@@ -148,7 +148,7 @@ class RobotConfig(BaseModel):
 class SceneSpec(BaseModel):
     """Complete scene description: robot + objects + background."""
 
-    robot_id: str = "wuji_hand_v2"
+    robot_id: str = "wuji2"
     hand_mode: Literal["single_right", "single_left", "bimanual"] = "single_right"
     objects: list[ObjectSpec] = Field(default_factory=list)
     background: BackgroundSpec = Field(default_factory=BackgroundSpec)

@@ -108,24 +108,15 @@ def _build_fallback_hand_elements(
 
 
 def resolve_wuji2_right() -> Path:
-    """Wuji Bench Hand 2.2 asset root. Never fall back to the legacy attachment."""
+    """Use the bundled Wuji 2.2 right hand unless a vendor hand2_2 root is specified."""
     configured = os.environ.get("WUJI2_MODEL_DIR")
-    roots = (
-        [Path(configured).expanduser()]
-        if configured
-        else [
-            REPO_ROOT / "assets/robots/wuji2/hand2_2",
-            REPO_ROOT
-            / "thirdparty/wuji-bench/src/wuji_bench/assets/robots/wuji-description/hand2/hand2_2",
-            Path.home() / "wuji-bench/src/wuji_bench/assets/robots/wuji-description/hand2/hand2_2",
-            Path.home() / "wuji_bench_assets/robots/wuji2/hand2_2",
-        ]
-    )
-    for directory in roots:
-        path = directory / "body/mjcf/right.xml"
-        if path.is_file():
-            return path.resolve()
-    raise FileNotFoundError("Set WUJI2_MODEL_DIR to the Wuji Hand 2.2 hand2_2 directory")
+    if configured:
+        path = Path(configured).expanduser() / "body/mjcf/right.xml"
+    else:
+        path = REPO_ROOT / "assets/robots/mjcf/wuji2/right.xml"
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing {path}. Set WUJI2_MODEL_DIR to a hand2_2 directory")
+    return path.resolve()
 
 
 def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfig) -> None:
@@ -284,6 +275,13 @@ def _load_robot_elements(
         if not bodies:
             raise ValueError(f"Robot MJCF has no bodies: {mjcf_path}")
         palm_body = copy.deepcopy(bodies[0])
+
+    if not robot.arm_joint_names and root.find("contact") is not None:
+        # A standalone hand can be extracted from a larger source model.
+        bodies = {body.get("name") for body in palm_body.iter("body")}
+        for exclude in root.findall("contact/exclude"):
+            if exclude.get("body1") in bodies and exclude.get("body2") in bodies:
+                contacts.append(exclude)
 
     # Remove any embedded freejoint on the palm for fixed-palm / servo-mounted atomic bench,
     # and position palm at the episode initial_hand_pose.
@@ -461,7 +459,12 @@ def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]
             if part.shape == "mesh":
                 if not part.mesh_path:
                     raise ValueError(f"Missing mesh path for {name}")
-                path = (REPO_ROOT / part.mesh_path).resolve(strict=True)
+                path = REPO_ROOT / part.mesh_path
+                # Older hammer episodes stored the STL paths before the meshes/ split.
+                tools = REPO_ROOT / "assets/tools_and_scenes"
+                if path.parent == tools / "hammer_nail" and not path.exists():
+                    path = tools / "meshes/hammer_nail" / path.name
+                path = path.resolve(strict=True)
                 assets.append(ET.Element("mesh", name=name, file=str(path)))
                 geom.set("mesh", name)
             else:

@@ -9,10 +9,10 @@ A unified 6-Track benchmark for **Generalist Dexterous Controllers (S0)** and **
 ```text
 Controller-bench/
 ├── configs/
-│   ├── sim/                 # unilab_motrix.yaml (default), unilab_mtxwarp.yaml
+│   ├── sim/                 # unilab_motrix.yaml (default simulation config)
 │   ├── robots/              # wuji_hand_v2.yaml, ur5e_wuji.yaml, allegro/leap/sharpa.yaml (reserved)
 │   └── splits/              # Cross-cutting generalization splits (id, unseen_*, physics_shift)
-├── assets/                  # Shared robot/primitive/tool/grasp assets
+├── assets/                  # Each category has paired mjcf/ and meshes/ directories
 ├── data/                    # (git-ignored) raw datasets + processed Track datasets + logs
 ├── src/controller_bench/
 │   ├── core/                # Taxonomy, schemas, MJCF scene composer, UniLabSimWrapper, BaseTaskEnv
@@ -36,7 +36,7 @@ Controller-bench/
 ### Key Design Principles
 
 1. **UniLab[`motrix`] Simulation Backbone**:
-   - All tasks run through `UniLabSimWrapper` (`unisim.create_backend("motrix", ...)`), so the exact same benchmark episodes can seamlessly switch between `motrix` (CPU), `motrix_gpu` (`unilab[mtxwarp]`), `mujoco`, or `mjwarp` via `--backend`.
+   - All tasks run through `UniLabSimWrapper`. The default backend and simulation parameters are loaded from `configs/sim/unilab_motrix.yaml`, and `--backend` can override the backend for a run.
 2. **Taxonomy-Enforced Anti-Leakage Evaluation**:
    - Every S0 controller declares a `ControllerManifest(goal_type, obs_modality, generalist_level)`.
    - `ObsFilter` and `GoalFormatter` strictly strip undeclared observations (e.g., `vision_rgbd` / `tactile` / `proprio_only` never receive privileged object poses) and group leaderboard reports by information bucket.
@@ -49,7 +49,7 @@ Controller-bench/
    - `PromptContext` (`language_instruction`, `demo_video_path`, `functional_checker_id`)
    - `check_functional_success()` + `@register_functional_checker(...)`
    - Default embodiment: **Wuji Hand 2** (`configs/robots/wuji_hand_v2.yaml`), with reserved configs for **Allegro**, **LEAP**, and **Sharpa Wave**.
-   - [Arm and hand actions](docs/arm_actions.md) support joint and end-effector commands with the optional UR5e + Wuji model.
+   - [Arm and hand actions](docs/arm_actions.md) support joint and end-effector commands with the bundled UR5e + Wuji model. See [asset layout](assets/README.md).
 
 ---
 

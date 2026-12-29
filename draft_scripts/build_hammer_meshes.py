@@ -1,11 +1,12 @@
-"""Generate the small soft-face mallet's visual meshes. Profiles are in millimetres."""
+"""Generate the small soft-face mallet's visual meshes and a standalone MJCF preview. Profiles are in millimetres."""
 
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
 import trimesh
 
-OUTPUT = Path(__file__).resolve().parents[1] / "assets/tools_and_scenes/hammer_nail"
+OUTPUT = Path(__file__).resolve().parents[1] / "assets/tools_and_scenes/meshes/hammer_nail"
 
 
 def profile(name, rings, *, along_x=False, power=1.0):
@@ -32,6 +33,30 @@ def profile(name, rings, *, along_x=False, power=1.0):
     mesh.export(OUTPUT / f"{name}.stl")
 
 
+def build_preview() -> ET.Element:
+    """Export the task's workbench and objects without the robot or controller."""
+    from controller_bench.core.scene import build_background_elements, build_object_element
+    from controller_bench.core.taxonomy import TrackId
+    from controller_bench.tasks.hammer_nail import HammerNailTask
+
+    scene = HammerNailTask().build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene
+    root = ET.Element("mujoco", model="hammer_nail")
+    ET.SubElement(root, "compiler", angle="radian", meshdir="../meshes/hammer_nail")
+    assets = ET.SubElement(root, "asset")
+    world = ET.SubElement(root, "worldbody")
+    background, props = build_background_elements(scene.background)
+    assets.extend(background)
+    world.extend(props)
+    for obj in scene.objects:
+        meshes, body = build_object_element(obj)
+        for mesh in meshes:
+            mesh.set("file", str(Path(mesh.attrib["file"]).relative_to(OUTPUT)))
+        assets.extend(meshes)
+        world.append(body)
+    ET.indent(root)
+    return root
+
+
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
     grip = [(-90, 10), (-78, 11), (-70, 13), (-65, 14)]
@@ -55,3 +80,6 @@ if __name__ == "__main__":
     )
     profile("pad", [(-6, 21), (-5, 22.8), (-3, 23), (3, 23), (5, 22.8), (6, 21)])
     profile("cap", [(-3, 10.5), (-2, 12), (1.8, 12), (3, 10.8)])
+    preview = OUTPUT.parents[1] / "mjcf/hammer_nail.xml"
+    preview.parent.mkdir(parents=True, exist_ok=True)
+    preview.write_text(ET.tostring(build_preview(), encoding="unicode") + "\n", encoding="utf-8")

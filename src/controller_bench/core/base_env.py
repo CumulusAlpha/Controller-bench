@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .registry import GLOBAL_REGISTRY
+from .registry import GLOBAL_REGISTRY, load_sim_config
 from .sim_backend import UniLabSimWrapper
 from .types import (
     ActionCmd,
@@ -34,15 +34,33 @@ class BaseTaskEnv:
     def __init__(
         self,
         *,
-        backend_type: str = "motrix",
-        sim_dt: float = 0.002,
-        substeps: int = 10,
+        backend_type: str | None = None,
+        sim_dt: float | None = None,
+        substeps: int | None = None,
         gravity: list[float] | None = None,
+        num_envs: int | None = None,
+        sim_config: dict[str, Any] | None = None,
     ) -> None:
-        self.backend_type = backend_type
-        self.sim_dt = sim_dt
-        self.substeps = substeps
-        self.gravity = gravity or [0.0, 0.0, -9.81]
+        config = dict(sim_config) if sim_config is not None else load_sim_config()
+        configured_backend = config.get("backend", "motrix")
+        configured_sim_dt = config.get("sim_dt", 0.002)
+        configured_substeps = config.get("substeps", 10)
+        configured_num_envs = config.get("num_envs", 1)
+        configured_gravity = config.get("gravity", [0.0, 0.0, -9.81])
+        if not isinstance(configured_backend, str) or not configured_backend:
+            raise ValueError("Simulation config backend must be a non-empty string")
+        self.sim_config = config
+        self.backend_type = backend_type or configured_backend
+        self.sim_dt = float(configured_sim_dt if sim_dt is None else sim_dt)
+        self.substeps = int(configured_substeps if substeps is None else substeps)
+        self.num_envs = int(configured_num_envs if num_envs is None else num_envs)
+        self.gravity = list(configured_gravity if gravity is None else gravity)
+        if self.sim_dt <= 0 or self.substeps < 1:
+            raise ValueError("Simulation config requires positive sim_dt and substeps")
+        if self.num_envs < 1:
+            raise ValueError("Simulation config requires num_envs >= 1")
+        if len(self.gravity) != 3:
+            raise ValueError("Simulation config gravity must contain three values")
         self.sim: UniLabSimWrapper | None = None
         self.episode: EpisodeSpec | None = None
         self.active_goal_index: int = 0
@@ -82,7 +100,7 @@ class BaseTaskEnv:
         self.sim = UniLabSimWrapper(
             scene,
             backend_type=self.backend_type,
-            num_envs=1,
+            num_envs=self.num_envs,
             sim_dt=self.sim_dt,
             substeps=self.substeps,
             gravity=self.gravity,
