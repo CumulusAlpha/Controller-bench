@@ -59,6 +59,8 @@ def prepare(track: TrackId) -> None:
     parser.add_argument("--task")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--num-episodes", type=int, default=1)
+    parser.add_argument("--skip-seed", type=int, action="append", default=[],
+                        help="Omit a seed from the requested range (repeatable)")
     parser.add_argument("--arm", help="Arm config ID, e.g. ur5e, kuka_iiwa_14 or flexiv_rizon4")
     parser.add_argument("--hand", help="Hand config ID (defaults to the task's mounted hand)")
     parser.add_argument("--hand-xy", type=float, nargs=2, metavar=("X", "Y"),
@@ -77,6 +79,7 @@ def prepare(track: TrackId) -> None:
             task_id=args.task,
             seed=args.seed,
             num_episodes=args.num_episodes,
+            skip_seeds=args.skip_seed,
             arm=args.arm,
             hand=args.hand,
             hand_xy=tuple(args.hand_xy) if args.hand_xy else None,

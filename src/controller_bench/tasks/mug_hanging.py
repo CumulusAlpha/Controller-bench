@@ -2,7 +2,6 @@
 
 import xml.etree.ElementTree as ET
 from math import hypot, isfinite
-from random import Random
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -18,7 +17,7 @@ from controller_bench.core.types import (
     SceneSpec,
 )
 from controller_bench.runtime.base import CapabilityManager
-from controller_bench.tasks import BaseTask, register_task
+from controller_bench.tasks import BaseTask, LayoutManager, register_task
 from controller_bench.tasks.base import valid_pose
 from controller_bench.tasks.mug import (
     GRIP_RADIUS,
@@ -170,8 +169,8 @@ class MugHangingTask(BaseTask):
     def build_episode(self, track, *, seed=0, demo_video_path=None) -> EpisodeSpec:
         if track not in self.tracks:
             raise ValueError(f"Unsupported track {track}")
-        rng = Random(seed)
-        mug = make_mug(rng.uniform(-0.22, -0.18), rng.uniform(0.565, 0.605), inverted=False)
+        layout = LayoutManager(seed)
+        mug = make_mug(*layout.sample_xy((-0.22, -0.18), (0.565, 0.605)), inverted=False)
         # Give the ceramic grip a damped contact response on the slender pegs.
         for part in mug.parts:
             if part.name.startswith("handle_"):

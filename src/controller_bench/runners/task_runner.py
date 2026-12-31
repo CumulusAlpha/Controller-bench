@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import asdict
 from math import isfinite
 from statistics import fmean
@@ -17,7 +18,7 @@ from ..core.types import EpisodeSpec
 from ..metrics.agent_s0 import aggregate_agent_metrics
 from ..runtime.managers import DescManager, SceneManager
 from ..runtime.runtime import TaskRuntime
-from ..tasks import get_task, list_tasks
+from ..tasks import SeedManager, get_task, list_tasks
 
 
 class TaskDatasetBuilder(BaseDatasetBuilder):
@@ -30,6 +31,7 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
         task_id: str,
         seed: int = 0,
         num_episodes: int = 1,
+        skip_seeds: Iterable[int] = (),
         arm: str | None = None,
         hand: str | None = None,
         hand_xy: tuple[float, float] | None = None,
@@ -37,11 +39,9 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
     ) -> list[EpisodeSpec]:
         if task_id not in list_tasks(self.track_id):
             raise ValueError(f"Unknown task {task_id!r} for {self.track_id.value}")
-        if num_episodes < 1:
-            raise ValueError("num_episodes must be positive")
         episodes = []
         seen = set()
-        for current in range(seed, seed + num_episodes):
+        for current in SeedManager(seed, num_episodes, skip_seeds=skip_seeds):
             task = get_task(task_id)
             episode = task.build_episode(self.track_id, seed=current, demo_video_path=demo_video_path)
             if episode.track != self.track_id or episode.episode_id in seen:
@@ -75,6 +75,8 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
             SceneManager().configure(episode)
             DescManager().configure(episode)
             episodes.append(episode)
+        if not episodes:
+            raise ValueError("All requested episode seeds were skipped")
         return episodes
 
 

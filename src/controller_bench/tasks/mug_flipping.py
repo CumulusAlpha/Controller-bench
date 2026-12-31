@@ -1,7 +1,6 @@
 """T4.1 Mug Flipping — UR5e with a Wuji Hand 2.2 right hand."""
 
 from math import acos, hypot, isfinite, pi, radians
-from random import Random
 
 from scipy.spatial.transform import Rotation
 
@@ -15,7 +14,7 @@ from controller_bench.core.types import (
     PromptContext,
     SceneSpec,
 )
-from controller_bench.tasks import BaseTask, register_task
+from controller_bench.tasks import BaseTask, LayoutManager, register_task
 from controller_bench.tasks.base import valid_pose
 from controller_bench.tasks.mug import HALF_HEIGHT, RADIUS, make_mug, mug_background
 
@@ -82,8 +81,8 @@ class MugFlippingTask(BaseTask):
     def build_episode(self, track: TrackId, *, seed=0, demo_video_path=None) -> EpisodeSpec:
         if track not in self.tracks:
             raise ValueError(f"{self.task_id} does not support {track.value}")
-        rng = Random(seed)
-        x, y = rng.uniform(*MUG_X_RANGE), rng.uniform(*MUG_Y_RANGE)
+        layout = LayoutManager(seed)
+        x, y = layout.sample_xy(MUG_X_RANGE, MUG_Y_RANGE)
         scene = SceneSpec(
             robot_id="ur5e_wuji2",
             hand_mode="single_right",
