@@ -54,6 +54,16 @@ Controller-bench/
 
 ---
 
+## Functional tasks
+
+Use the task ID as the last component of the module name for both `prepare` and `eval`. For example, load `hammer_nail` with `--task-module controller_bench.tasks.hammer_nail`. See [arm and hand configuration](docs/arm_actions.md) for robot selection and wrist alignment.
+
+| Task ID | Track | Success condition | Verification |
+| --- | --- | --- | --- |
+| [`hammer_nail`](src/controller_bench/tasks/hammer_nail.py) | 5, 6 | Drive the nail into the block with the mallet, then lift the mallet clear. | [Strike and withdrawal tests](tests/test_hammer_nail.py) on the wooden table. |
+
+---
+
 ## Quick Start
 
 ```bash

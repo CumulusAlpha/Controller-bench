@@ -18,7 +18,6 @@ SIZE = (960, 600)
 class Replay:
     def __init__(self, path):
         self.model = load(path / "scene.xml")
-        self.model.geom("bench_table").rgba[:3] = [0.206, 0.232, 0.246]
         self.data = mj.MjData(self.model)
         self.poses = np.load(path / "qpos.npy")
         self.trace = json.loads((path / "trace.json").read_text())

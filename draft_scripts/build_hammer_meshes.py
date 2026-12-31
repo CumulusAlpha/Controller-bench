@@ -45,6 +45,9 @@ def build_preview() -> ET.Element:
     assets = ET.SubElement(root, "asset")
     world = ET.SubElement(root, "worldbody")
     background, props = build_background_elements(scene.background)
+    for node in background:
+        if node.tag == "texture":
+            node.set("file", "../textures/" + Path(node.attrib["file"]).name)
     assets.extend(background)
     world.extend(props)
     for obj in scene.objects:

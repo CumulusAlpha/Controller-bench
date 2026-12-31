@@ -15,7 +15,6 @@ from PIL import Image, ImageDraw, ImageFont
 def load(path):
     root = ET.parse(path).getroot()
     wb = root.find("worldbody")
-    wb.find("geom[@name='bench_table']").set("rgba", ".36 .455 .515 1")
     floor = wb.find("geom[@name='bench_floor']")
     floor.set("rgba", ".75 .82 .88 1")
     floor.set("size", "0 0 .05")

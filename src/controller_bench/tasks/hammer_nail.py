@@ -1,4 +1,4 @@
-"""UR5e + Wuji Hand 2 picks a soft-face mallet off a flat workbench and drives a guided nail."""
+"""UR5e + Wuji Hand 2 picks a soft-face mallet off a wooden table and drives a guided nail."""
 
 from math import cos, dist, hypot, isfinite, pi, sin
 from random import Random
@@ -177,20 +177,7 @@ def _scene(x, y):
         hand_mode="single_right",
         initial_robot_qpos=READY + OPEN,
         objects=[hammer, nail],
-        background=BackgroundSpec(
-            preset="custom",
-            table_center_xy=[0, 0.38],
-            table_size_xy=[1, 1.1],
-            static_props=[
-                {
-                    "name": "bench_table",
-                    "pos": [0, 0.38, -0.02],
-                    "size": [0.5, 0.55, 0.02],
-                    "rgba": [0.206, 0.232, 0.246, 1],
-                },
-                *props,
-            ],
-        ),
+        background=BackgroundSpec.home(static_props=props),
     )
 
 
@@ -267,7 +254,7 @@ class HammerNailTask(BaseTask):
             prompt.demo_video_path = demo_video_path
         else:
             prompt.language_instruction = (
-                "Pick up the mallet lying flat on the workbench. Turn its orange face down, "
+                "Pick up the mallet lying flat on the wooden table. Turn its orange face down, "
                 "strike the nail into the block, then lift the mallet clear."
             )
         goal = GoalSpec(
