@@ -1,0 +1,16 @@
+<mujoco model="tube">
+  <compiler angle="radian" meshdir="../meshes/dexbiolab" />
+  <asset>
+    <mesh name="tube_body_visual" file="tube_body_m.stl" />
+    <mesh name="tube_cap_visual" file="tube_cap_m.stl" />
+  </asset>
+  <worldbody>
+    <body name="tube" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000">
+      <freejoint name="tube_freejoint" />
+      <geom name="tube_body" type="cylinder" pos="0.000000 0.000000 0.051500" quat="1.000000 0.000000 0.000000 0.000000" mass="0.01368" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="0.700000 0.002000 0.000100" solref="0.002 1" priority="1" size="0.014000 0.051500" />
+      <geom name="tube_body_visual" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.830000 0.930000 0.970000 0.190000" contype="0" conaffinity="0" friction="0.700000 0.002000 0.000100" mesh="tube_body_visual" />
+      <geom name="tube_cap" type="cylinder" pos="0.000000 0.000000 0.111325" quat="1.000000 0.000000 0.000000 0.000000" mass="0.004319999999999999" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="0.700000 0.002000 0.000100" solref="0.002 1" priority="1" size="0.017540 0.008325" />
+      <geom name="tube_cap_visual" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.940000 0.230000 0.045000 1.000000" contype="0" conaffinity="0" friction="0.700000 0.002000 0.000100" mesh="tube_cap_visual" />
+    </body>
+  </worldbody>
+</mujoco>
