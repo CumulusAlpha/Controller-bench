@@ -61,6 +61,7 @@ Use the task ID as the last component of the module name for both `prepare` and 
 | Task ID | Track | Success condition | Verification |
 | --- | --- | --- | --- |
 | [`hammer_nail`](src/controller_bench/tasks/hammer_nail.py) | 5, 6 | Drive the nail into the block with the mallet, then lift the mallet clear. | [Strike and withdrawal tests](tests/test_hammer_nail.py) on the wooden table. |
+| [`mug_flipping`](src/controller_bench/tasks/mug_flipping.py) | 5 | Turn an inverted mug upright and keep it stable on its base for 15 consecutive samples. | [Motrix tests](tests/test_mug_flipping.py) replay arm commands at selected starting positions. |
 
 ---
 
