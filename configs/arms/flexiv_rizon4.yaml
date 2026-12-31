@@ -1,0 +1,9 @@
+display_name: Flexiv Rizon 4
+mjcf: assets/robots/mjcf/flexiv_rizon4/flexiv_rizon4.xml
+base_body: base
+base_radius_m: 0.083
+base_yaw_rad: 1.5707963267948966
+flange_body: link7
+joint_names: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
+# J4 - J2 = pi/2 levels the forearm. Opposing J5 and J7 quarter turns put the wrist housing above the hand.
+default_qpos: [0, -0.55, 0, 1.0207963267948966, 1.5707963267948966, 1.5707963267948966, -1.5707963267948966]

@@ -83,6 +83,8 @@ class ArmKinematics:
                 pending[cols] = False
         self.body_ids = backend.get_body_ids(names)
         self.compensate = robot.eef_bias_compensation
+        # Body gravcomp in the arm MJCF may already cancel gravity on some links.
+        self.gravity_scale = np.array([1.0 - float(b.get("gravcomp", 0)) for b in bodies])
 
     def reset(self, backend: SimBackend) -> None:
         """Read the committed per-environment parameters after randomization."""
@@ -146,7 +148,7 @@ class ArmKinematics:
         upstream = np.cumsum(w, axis=1) - w
         alpha = np.cross(upstream, w).sum(axis=1)
         acc = np.cross(2 * upstream + w, v).sum(axis=1)
-        force = self.mass[:, None] * (acc - self.gravity)
+        force = self.mass[:, None] * (acc - self.gravity_scale[:, None] * self.gravity)
         principal = rot * self.inertial
         omega = principal.inv().apply(w.sum(axis=1))
         torque = principal.apply(

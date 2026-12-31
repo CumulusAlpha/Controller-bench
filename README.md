@@ -10,14 +10,15 @@ A unified 6-Track benchmark for **Generalist Dexterous Controllers (S0)** and **
 Controller-bench/
 ├── configs/
 │   ├── sim/                 # unilab_motrix.yaml (default simulation config)
-│   ├── robots/              # wuji_hand_v2.yaml, ur5e_wuji.yaml, allegro/leap/sharpa.yaml (reserved)
+│   ├── arms/                # Arm models, home joints and base orientation
+│   ├── robots/              # Hand models and arm-to-hand mounts
 │   └── splits/              # Cross-cutting generalization splits (id, unseen_*, physics_shift)
 ├── assets/                  # Each category has paired mjcf/ and meshes/ directories
 ├── data/                    # (git-ignored) raw datasets + processed Track datasets + logs
 ├── src/controller_bench/
 │   ├── core/                # Taxonomy, schemas, MJCF scene composer, UniLabSimWrapper, BaseTaskEnv
 │   ├── adapters/            # Anti-leakage ObsFilter, GoalFormatter, In-process & Unix Socket S0 API, Agent API
-│   ├── tasks/               # Track 4–6 task plugin API and registry (empty by default)
+│   ├── tasks/               # Track 4–6 task plugins and registry
 │   ├── runtime/             # Manager lifecycle, Agent plans, filtered S0 execution and online checks
 │   ├── runners/             # Track 1–3 S0Runner and Track 4–6 task preparation and evaluation
 │   ├── metrics/             # Stratified aggregators (Skill, Split, Chain K, Robustness AUC) & Markdown reports
@@ -43,13 +44,13 @@ Controller-bench/
 3. **Dual-Mode S0 Controller Integration**:
    - **Mode A (In-process Python)**: subclass `S0Controller` for fast local iteration.
    - **Mode B (Out-of-process Unix Socket)**: connect external S0 policies in isolated virtualenvs/containers over `AF_UNIX` using the stdlib-only `wire_protocol.py` (see `baselines/socket_worker_example.py`).
-4. **[Manager-based task plugins for Tracks 4–6](docs/task_managers.md)**
-   - Load a trusted Python task module explicitly with `--task-module` for both preparation and evaluation. No production tasks are bundled.
+4. **Manager-based task plugins for Tracks 4–6**
+   - Load a trusted Python task module explicitly with `--task-module` for both preparation and evaluation.
    - `BackgroundSpec` supplies scene configuration to the existing backend.
    - `PromptContext` (`language_instruction`, `demo_video_path`, `functional_checker_id`)
    - `check_functional_success()` + `@register_functional_checker(...)`
-   - Default embodiment: **Wuji Hand 2** (`configs/robots/wuji_hand_v2.yaml`), with reserved configs for **Allegro**, **LEAP**, and **Sharpa Wave**.
-   - [Arm and hand actions](docs/arm_actions.md) support joint and end-effector commands with the bundled UR5e + Wuji model. See [asset layout](assets/README.md).
+   - The default hand is **Wuji Hand 2.2** (`configs/robots/wuji2.yaml`).
+   - [Arm and hand actions](docs/arm_actions.md) support joint and end-effector commands with the UR5e, KUKA iiwa 14 and Flexiv Rizon 4 arms mounted with Wuji 2.2. See [asset layout](assets/README.md).
 
 ---
 

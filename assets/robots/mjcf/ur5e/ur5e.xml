@@ -56,7 +56,6 @@
     <mesh file="wrist2_1.obj" />
     <mesh file="wrist2_2.obj" />
     <mesh file="wrist3.obj" />
-    <model name="wuji2" file="../wuji2/right.xml" content_type="text/xml" />
   </asset>
 
   <worldbody>
@@ -73,7 +72,7 @@
         <geom class="collision" size="0.06 0.06" pos="0 0 -0.04" />
         <body name="upper_arm_link" pos="0 0.138 0" quat="1 0 1 0">
           <inertial mass="8.393" pos="0 0 0.2125" diaginertia="0.133886 0.133886 0.0151074" />
-          <joint name="shoulder_lift" />
+          <joint name="shoulder_lift" axis="0 1 0" />
           <geom mesh="upperarm_0" material="linkgray" class="visual" />
           <geom mesh="upperarm_1" material="black" class="visual" />
           <geom mesh="upperarm_2" material="jointgray" class="visual" />
@@ -82,7 +81,7 @@
           <geom class="collision" size="0.05 0.2" pos="0 0 0.2" />
           <body name="forearm_link" pos="0 -0.131 0.425">
             <inertial mass="2.275" pos="0 0 0.196" diaginertia="0.0311796 0.0311796 0.004095" />
-            <joint name="elbow" class="joint_limited" />
+            <joint name="elbow" axis="0 1 0" class="joint_limited" />
             <geom mesh="forearm_0" material="urblue" class="visual" />
             <geom mesh="forearm_1" material="linkgray" class="visual" />
             <geom mesh="forearm_2" material="black" class="visual" />
@@ -91,7 +90,7 @@
             <geom class="collision" size="0.038 0.19" pos="0 0 0.2" />
             <body name="wrist_1_link" pos="0 0 0.392" quat="1 0 1 0">
               <inertial mass="1.219" pos="0 0.127 0" diaginertia="0.0025599 0.0025599 0.0021942" />
-              <joint name="wrist_1" />
+              <joint name="wrist_1" axis="0 1 0" />
               <geom mesh="wrist1_0" material="black" class="visual" />
               <geom mesh="wrist1_1" material="urblue" class="visual" />
               <geom mesh="wrist1_2" material="jointgray" class="visual" />
@@ -107,21 +106,11 @@
                 <body name="wrist_3_link" pos="0 0 0.1">
                   <inertial mass="0.1879" pos="0 0.0771683 0" quat="1 0 0 1"
                     diaginertia="0.000132134 9.90863e-05 9.90863e-05" />
-                  <joint name="wrist_3" />
+                  <joint name="wrist_3" axis="0 1 0" />
                   <geom material="linkgray" mesh="wrist3" class="visual" />
                   <geom class="eef_collision" pos="0 0.08 0" quat="1 1 0 0" size="0.04 0.02" />
                   <site name="attachment_site" size="0.01" pos="0 0.1 0" quat="-1 1 1 1"
-                    rgba="1 0 0 1" group="1" />
-<frame pos="0.0011679781 0.12673035 -0.00080243181" quat="-0.28207745 0.2758042 0.64240852 0.65702028">
-  <body name="wuji_mount" pos="0 0 0">
-    <inertial pos="0.0 0.000613 0.008094" mass="0.051956000"
-      fullinertia="1.814727e-05 1.736668e-05 1.920788e-05 -2.035277e-10 8.570371e-11 -4.906137e-07" />
-    <site name="wuji_mount_origin" pos="0 0 0" size="0.001" />
-    <frame pos="0.00025240901 0.0013169229 0.021793592" quat="0.74210744 -0.0001071072 0.0042566747 0.67026742">
-      <attach model="wuji2" body="r_mount" prefix="wuji2:" />
-    </frame>
-  </body>
-</frame>
+                    rgba="0 0 0 0" group="1" />
                 </body>
               </body>
             </body>

@@ -7,6 +7,9 @@ import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import numpy as np
+from scipy.spatial.transform import Rotation
+
 from .registry import REPO_ROOT, load_robot_config
 from .types import BackgroundSpec, ObjectSpec, Pose6D, RobotConfig, SceneSpec
 
@@ -121,48 +124,39 @@ def resolve_wuji2_right() -> Path:
 
 def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfig) -> None:
     """Expose a mounted hand to UniSim's XML joint inventory while preserving its frames."""
-    mount = root.find(".//attach/..")
-    if mount is None:
-        if robot.mounted_hand_model:
-            raise ValueError("Wuji2 requires a UR5e hand attachment frame")
-        return
-    if len(root.findall(".//attach")) != 1:
-        raise ValueError("Expected a single mounted hand")
-    attach = mount.find("attach")
     asset = root.find("asset")
-    model = root.find(f"asset/model[@name='{attach.attrib['model']}']")
-    if model is None or not model.get("file"):
-        raise ValueError("Mounted hand requires a named MJCF model asset")
-    if robot.mounted_hand_model:
-        hand_path = resolve_wuji2_right()
-        attach.set("body", "r_mount")
-        attach.set("prefix", "wuji2:")
+    if robot.mount is not None:
+        mount = root.find(f".//body[@name='{robot.flange_body}']")
+        if mount is None:
+            raise ValueError(f"Missing terminal link {robot.flange_body}")
+        hand_path = (
+            resolve_wuji2_right() if robot.hand_id == "wuji2" else REPO_ROOT / robot.hand_mjcf
+        )
+        hand_root = robot.hand_root
+        prefix = f"{robot.hand_id}:"
     else:
+        # Legacy standalone models may already declare an MJCF attachment.
+        mount = root.find(".//attach/..")
+        if mount is None:
+            return
+        attach = mount.find("attach")
+        model = asset.find(f"model[@name='{attach.attrib['model']}']")
+        if model is None or not model.get("file") or len(root.findall(".//attach")) != 1:
+            raise ValueError("Expected one named MJCF hand attachment")
         hand_path = (model_dir / model.attrib["file"]).resolve()
+        hand_root = attach.attrib["body"]
+        prefix = attach.get("prefix", "")
+        asset.remove(model)
+        mount.remove(attach)
     hand = ET.parse(hand_path).getroot()
-    palm = hand.find(f"worldbody/body[@name='{attach.attrib['body']}']")
+    palm = hand.find(f"worldbody/body[@name='{hand_root}']")
     if palm is None:
         raise ValueError(f"Missing hand root in {hand_path}")
-    prefix = attach.get("prefix", "")
-    if robot.mounted_hand_model:
+    if robot.mount is not None:
         if hand.get("model") != robot.mounted_hand_model:
             raise ValueError(f"Expected {robot.mounted_hand_model} at {hand_path}")
-        # Bolt the Hand 2.2 base directly to the UR flange. The vendor arm
-        # includes a separate legacy docking body, inertia and collision mesh.
-        wrist = root.find(".//body[@name='wrist_3_link']")
-        if wrist is None:
-            raise ValueError("UR5e wrist_3_link is required for Wuji2")
-        flange = wrist.find("site[@name='attachment_site']")
-        docking = wrist.find("frame/body[@name='wuji_mount']/..")
-        if flange is None or docking is None:
-            raise ValueError("Expected a UR5e flange and removable docking frame")
-        wrist.remove(docking)
-        flange.set("rgba","0 0 0 0")
-        for mesh in asset.findall("mesh[@name='wuji_docking_mesh']"):
-            asset.remove(mesh)
-        # Local -Z of Wuji2 follows the positive Y axis of wrist_3_link.
-        palm.set("pos",flange.attrib["pos"])
-        palm.set("quat","0.7071067812 0.7071067812 0 0")
+        palm.set("pos", " ".join(map(str, robot.mount.pos)))
+        palm.set("quat", " ".join(map(str, robot.mount.quat_wxyz)))
         for geom in palm.iter("geom"):
             if geom.get("group") == "2":
                 geom.set("rgba", "0 0 0 0")
@@ -173,7 +167,9 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfi
             # Motrix ignores the MuJoCo specular/shininess attributes.
             for key in ("specular", "shininess"):
                 material.attrib.pop(key, None)
-        contact = ET.SubElement(root, "contact")
+        contact = root.find("contact")
+        if contact is None:
+            contact = ET.SubElement(root, "contact")
         for exclude in hand.findall("contact/exclude"):
             ET.SubElement(
                 contact,
@@ -193,7 +189,6 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfi
         bundle = next((a for a in hand_path.parents if a.name == "assets"), None)
         if bundle is not None:
             mesh_dir = bundle / "meshes/robots/wuji2/right"
-    asset.remove(model)
     for child in hand.findall("asset/*"):
         if child.tag == "mesh" and "file" in child.attrib:
             child.set("file", str((mesh_dir / child.attrib["file"]).resolve()))
@@ -207,15 +202,57 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfi
         if parent is None:
             parent = ET.SubElement(root, "default")
         parent.append(defaults)
-    if robot.mounted_hand_model:
-        wrist.append(palm)
-    else:
-        mount.remove(attach)
-        mount.append(palm)
+    mount.append(palm)
     actuators = root.find("actuator")
     if actuators is None:
         raise ValueError("Arm model must declare its actuators")
     actuators.extend(hand.findall("actuator/*"))
+
+
+def _place_on_table(base: ET.Element, robot: RobotConfig, scene: SceneSpec) -> None:
+    """Translate the fixed base using FK of the configured home, including the hand mount."""
+    xy = scene.arm_home_xy or robot.home_xy
+    if xy is None or not np.isfinite(xy).all():
+        raise ValueError("Expected a finite wrist XY target")
+    eef = base.find(f".//body[@name='{robot.eef_body}']")
+    if eef is None:
+        raise ValueError(f"Missing wrist {robot.eef_body}")
+    parents = {child: body for body in base.iter("body") for child in body.findall("body")}
+    chain = []
+    while eef is not base:
+        chain.append(eef)
+        eef = parents[eef]
+
+    home = dict(zip(robot.arm_joint_names, robot.default_qpos[:len(robot.arm_joint_names)], strict=True))
+    yaw = Rotation.from_euler("z", robot.base_yaw_rad)
+    rot, offset = yaw, np.zeros(3)
+    for body in reversed(chain):
+        if any(key in body.attrib for key in ("euler", "axisangle", "xyaxes", "zaxis")):
+            raise ValueError("Arm FK requires body orientation in WXYZ quaternion form")
+        offset += rot.apply(np.fromstring(body.get("pos", "0 0 0"), sep=" "))
+        quat = np.fromstring(body.get("quat", "1 0 0 0"), sep=" ")
+        rot = rot * Rotation.from_quat(np.roll(quat, -1))
+        for joint in body.findall("joint"):
+            if joint.get("type", "hinge") != "hinge" or "axis" not in joint.attrib:
+                raise ValueError("Arm FK requires hinge joints with explicit local axes")
+            axis = np.fromstring(joint.attrib["axis"], sep=" ")
+            if joint.get("name") not in home or np.linalg.norm(axis) < 1e-8:
+                raise ValueError(f"Invalid joint in arm FK chain: {joint.attrib}")
+            angle = home.pop(joint.attrib["name"]) - float(joint.get("ref", 0))
+            turn = Rotation.from_rotvec(axis / np.linalg.norm(axis) * angle)
+            pivot = np.fromstring(joint.get("pos", "0 0 0"), sep=" ")
+            offset += rot.apply(pivot - turn.apply(pivot))
+            rot = rot * turn
+    if home:
+        raise ValueError(f"Arm joints missing from wrist chain: {list(home)}")
+    origin = np.asarray(xy) - offset[:2]
+    table = scene.background
+    if table.preset in ("workbench", "tabletop", "home") and np.any(
+        abs(origin - table.table_center_xy) + robot.base_radius_m > np.asarray(table.table_size_xy) / 2
+    ):
+        raise ValueError("Hand target would place the arm base outside the workbench")
+    base.set("pos", _fmt_vec([*origin, table.table_height]))
+    base.set("quat", _fmt_vec(np.roll(yaw.as_quat(), 1)))
 
 
 def _load_robot_elements(
@@ -302,6 +339,93 @@ def _load_robot_elements(
     return assets, palm_body, actuators, defaults
 
 
+WORKBENCH_HEIGHT_M = 0.824
+
+
+def _workbench_frame(bg: BackgroundSpec) -> list[ET.Element]:
+    """Four corner posts, adjustable feet and a low shelf, based on the DexBioLab tables."""
+    cx, cy = bg.table_center_xy
+    hx, hy = (length / 2 for length in bg.table_size_xy)
+    if min(hx, hy) <= 0.10:
+        raise ValueError("A workbench needs more than 0.20 m on each side for its feet")
+    floor = bg.table_height - WORKBENCH_HEIGHT_M
+    blue = "0.14 0.30 0.52 1"
+    black = "0.06 0.07 0.10 1"
+    frame = []
+
+    def add(name, shape, x, y, bottom, top, half_size, color):
+        frame.append(
+            ET.Element(
+                "geom",
+                name=f"bench_{name}",
+                type=shape,
+                pos=_fmt_vec([x, y, (bottom + top) / 2]),
+                size=_fmt_vec([*half_size, (top - bottom) / 2]),
+                rgba=color,
+            )
+        )
+
+    # Heights are shared at the seams so the feet, posts and apron meet exactly.
+    apron = bg.table_height - 0.065
+    add("apron", "box", cx, cy, apron, bg.table_height - 0.04, [hx, hy], blue)
+    for ix, dx in enumerate((-1, 1)):
+        for iy, dy in enumerate((-1, 1)):
+            x, y = cx + dx * (hx - 0.055), cy + dy * (hy - 0.055)
+            corner = f"{ix}{iy}"
+            add(f"foot_{corner}", "cylinder", x, y, floor, floor + 0.02, [0.04], black)
+            add(f"stem_{corner}", "cylinder", x, y, floor + 0.02, floor + 0.05, [0.012], black)
+            add(f"leg_{corner}", "box", x, y, floor + 0.05, apron, [0.023, 0.023], blue)
+    add("shelf_frame", "box", cx, cy, floor + 0.11, floor + 0.14, [hx - 0.078, hy - 0.032], blue)
+    add("shelf", "box", cx, cy, floor + 0.14, floor + 0.15, [hx - 0.078, hy - 0.032], "0.43 0.46 0.50 1")
+    return frame
+
+
+def _wooden_frame(bg: BackgroundSpec) -> list[ET.Element]:
+    cx, cy = bg.table_center_xy
+    hx, hy = (length / 2 - 0.075 for length in bg.table_size_xy)
+    if min(hx, hy) <= 0.037:
+        raise ValueError("Wooden table too small for its four legs")
+    height = WORKBENCH_HEIGHT_M - 0.04
+    frame = []
+    for i, dx in enumerate((-hx, hx)):
+        for j, dy in enumerate((-hy, hy)):
+            frame.append(
+                ET.Element(
+                    "geom",
+                    name=f"bench_leg_{i}{j}",
+                    type="box",
+                    rgba="0.38 0.205 0.105 1",
+                    size=_fmt_vec([0.037, 0.037, height / 2]),
+                    pos=_fmt_vec([cx + dx, cy + dy, bg.table_height - 0.04 - height / 2]),
+                )
+            )
+        for side, x, y, a, b in (("x", dx, 0, 0.013, hy), ("y", 0, (-hy, hy)[i], hx, 0.013)):
+            frame.append(
+                ET.Element(
+                    "geom",
+                    name=f"bench_rail_{side}{i}",
+                    type="box",
+                    rgba="0.43 0.23 0.115 1",
+                    size=_fmt_vec([a, b, 0.04]),
+                    pos=_fmt_vec([cx + x, cy + y, bg.table_height - 0.08]),
+                )
+            )
+    return frame
+
+
+def _background_xml(path: Path, assets: list[ET.Element], world: list[ET.Element]) -> None:
+    """Resolve file references before moving asset elements into the temporary scene."""
+    root = ET.parse(path).getroot()
+    compiler = root.find("compiler")
+    for node in root.findall("asset/*"):
+        if node.tag in ("mesh", "texture") and node.get("file"):
+            key = "meshdir" if node.tag == "mesh" else "texturedir"
+            directory = compiler.get(key, "") if compiler is not None else ""
+            node.set("file", str((path.parent / directory / node.attrib["file"]).resolve(strict=True)))
+        assets.append(node)
+    world.extend(root.findall("worldbody/*"))
+
+
 def build_background_elements(bg: BackgroundSpec) -> tuple[list[ET.Element], list[ET.Element]]:
     """Build MJCF background assets and worldbody elements.
 
@@ -312,20 +436,23 @@ def build_background_elements(bg: BackgroundSpec) -> tuple[list[ET.Element], lis
     assets: list[ET.Element] = []
     world_elems: list[ET.Element] = []
 
-    # Ground plane
+    # Keep legacy scenes at their original floor height.
+    workbench = bg.preset == "workbench"
+    home = bg.preset == "home"
+    floor_pos = _fmt_vec([0, 0, bg.table_height - WORKBENCH_HEIGHT_M]) if workbench or home else "0 0 -0.05"
     world_elems.append(
         ET.Element(
             "geom",
             name="bench_floor",
             type="plane",
-            pos="0 0 -0.05",
+            pos=floor_pos,
             size="3.0 3.0 0.05",
             rgba="0.92 0.93 0.95 1.0",
             friction="0.8 0.005 0.0001",
         )
     )
 
-    if bg.preset in {"tabletop", "workbench", "kitchen", "lab"}:
+    if bg.preset in {"tabletop", "workbench", "kitchen", "lab", "home"}:
         hx = bg.table_size_xy[0] * 0.5
         hy = bg.table_size_xy[1] * 0.5
         hz = 0.02
@@ -337,10 +464,26 @@ def build_background_elements(bg: BackgroundSpec) -> tuple[list[ET.Element], lis
                 type="box",
                 pos=_fmt_vec([bg.table_center_xy[0], bg.table_center_xy[1], tz]),
                 size=_fmt_vec([hx, hy, hz]),
-                rgba="0.76 0.68 0.58 1.0",
+                **({"material": "walnut"} if home else {
+                    "rgba": "0.49 0.51 0.53 1" if workbench else "0.76 0.68 0.58 1.0"
+                }),
                 friction="0.85 0.005 0.0001",
             )
         )
+
+    if home:
+        world_elems.extend(_wooden_frame(bg))
+        # Move only the room. The table, arm, and task fixtures share workspace coordinates.
+        room: list[ET.Element] = []
+        _background_xml(REPO_ROOT / "assets/tools/mjcf/kitchen.xml", assets, room)
+        if bg.kitchen_offset_y_m:
+            for node in room:
+                pos = np.fromstring(node.get("pos", "0 0 0"), sep=" ")
+                pos[1] += bg.kitchen_offset_y_m
+                node.set("pos", _fmt_vec(pos))
+        world_elems.extend(room)
+    if workbench:
+        world_elems.extend(_workbench_frame(bg))
 
     if bg.enable_support_pedestal:
         ped = ET.Element(
@@ -359,17 +502,11 @@ def build_background_elements(bg: BackgroundSpec) -> tuple[list[ET.Element], lis
         )
         world_elems.append(ped)
 
-    # Reserved hook: custom background MJCF (Tracks 4-6)
-    if bg.mjcf_path and Path(bg.mjcf_path).exists():
-        bg_root = ET.parse(bg.mjcf_path).getroot()
-        bg_asset = bg_root.find("asset")
-        if bg_asset is not None:
-            for c in list(bg_asset):
-                assets.append(copy.deepcopy(c))
-        bg_wb = bg_root.find("worldbody")
-        if bg_wb is not None:
-            for c in list(bg_wb):
-                world_elems.append(copy.deepcopy(c))
+    if bg.mjcf_path:
+        path = Path(bg.mjcf_path)
+        if not path.is_absolute() and (REPO_ROOT / path).exists():
+            path = REPO_ROOT / path
+        _background_xml(path, assets, world_elems)
 
     # Reserved hook: declarative static props & distractors
     for idx, prop in enumerate(bg.static_props + bg.distractors):
@@ -539,6 +676,12 @@ def compose_scene_mjcf(
     robot_assets, palm_body, robot_acts, robot_defaults = _load_robot_elements(
         robot, scene_spec.initial_hand_pose, scene_spec.initial_robot_base_pose, contacts=contacts
     )
+    if scene_spec.arm_home_xy is not None and (
+        robot.mount is None or scene_spec.initial_robot_base_pose is not None
+    ):
+        raise ValueError("Wrist XY requires a mounted arm without an explicit base pose")
+    if robot.mount is not None and scene_spec.initial_robot_base_pose is None:
+        _place_on_table(palm_body, robot, scene_spec)
     for d in robot_defaults:
         mj.append(d)
 

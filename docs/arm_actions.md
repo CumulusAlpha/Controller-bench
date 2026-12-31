@@ -1,0 +1,78 @@
+# 跨机械臂的手腕对齐与控制
+
+在仓库根目录为同一任务生成不同臂手组合。省略 `--hand` 时沿用任务的手。
+省略 `--hand-xy` 时采用手配置中的默认手腕位置。示例中的坐标单位是米。
+
+```bash
+for arm in ur5e kuka_iiwa_14 flexiv_rizon4; do
+  .venv/bin/cbench prepare track5 \
+    --task-module controller_bench.tasks.mug_flipping --task mug_flipping --seed 7 \
+    --arm "$arm" --hand wuji2 --hand-xy -0.137 0.521 --output-dir "runs/mug/$arm"
+done
+```
+
+选择臂、手或手腕坐标时，构建器使用该组合的默认关节角并自动放置底座。
+生成的 episode 保存组合 ID 和目标 XY，评测时按同一版本的 YAML 加载。任务的
+物体、目标、预算及判据保持不变。此选项用于已配置臂手的笛卡尔目标任务。
+没有传入这些参数时，沿用任务自身的初始化配置。
+
+## 配置分工
+
+| 文件 | 字段与坐标系 |
+| --- | --- |
+| `configs/arms/<arm>.yaml` | 机械臂 MJCF、基座、绕世界 Z 轴的偏航角、底座包围半径、末节、臂关节顺序及默认角度（弧度） |
+| `configs/robots/wuji2.yaml` | 独立手模型、根节点、手腕、手指关节、默认手型、共享的 `home_xy` 和各机械臂的 `arm_mounts` |
+
+每只手在自己的 YAML 里按机械臂 ID 记录安装变换。以 `kuka_iiwa_14_wuji2` 为例，
+加载器读取 `configs/arms/kuka_iiwa_14.yaml` 中的 `flange_body`，再取
+`configs/robots/wuji2.yaml` 中的 `arm_mounts.kuka_iiwa_14`。
+`pos` 是手根 `r_mount` 在末节局部坐标系中的位置（米），`quat_wxyz` 是手根在该坐标系中的单位四元数。
+新增组合只需在手配置的 `arm_mounts` 下加入对应的机械臂条目。组合 ID 仍为 `<arm>_<hand>`，
+无需为组合单独创建 YAML。单独使用 `wuji2` 时不会应用安装变换。
+
+对齐点为 `wuji2:r_wrist`。装配器以默认臂关节角计算从底座到手腕的正运动学，
+包含末节到手根的安装变换和手根到手腕的固定变换。将位移按底座偏航角旋转到世界系后得到
+`d`，底座位置取 `(x - d.x, y - d.y, table_height)`。手腕高度自然为
+`table_height + d.z`。默认关节角和安装旋转共同保证掌面朝下。修改 XY 只平移底座。
+底座包围半径向上取整到毫米，桌面边界不足时装配报错。
+
+任务也可以直接设置 `SceneSpec(robot_id="kuka_iiwa_14_wuji2", arm_home_xy=(-0.137, 0.521))`。
+显式 `initial_robot_base_pose` 会跳过自动放置，不能同时指定 `arm_home_xy`。
+显式 `initial_robot_qpos` 仅改变实际关节初值，底座仍按默认关节角标定。
+希望从对齐点开始时应省略这两个显式初值。
+
+| 组合 | 手根在末节的位置（米） | 关节动作维度 |
+| --- | --- | --- |
+| `ur5e_wuji2` | `wrist_3_link` 的 +Y 方向 0.100 | 26 |
+| `kuka_iiwa_14_wuji2` | `link7` 的 +Z 方向 0.045，取自 attachment_site | 27 |
+| `flexiv_rizon4_wuji2` | `link7` 的 +Z 方向 0.081，取自模型端面 | 27 |
+
+新增机械臂时，在臂 MJCF 中使用显式局部铰链轴和 WXYZ 旋转，底座原点在安装面。
+校准该臂的默认关节角及对应安装旋转后，运行 `tests/test_arm_alignment.py` 的同类检查。
+Flexiv 的安装面来自仿真网格，真实适配器厚度需另行标定。
+
+## 默认工作台与水平前臂
+
+共享四腿工作台的台面为 1.4 m × 1.6 m，中心 XY 为 (0, 0.38) m。
+采用默认 Wuji2 手腕 XY、桌高为零时，标定结果如下。
+
+| 机械臂 | 底座 XY（米） | 手腕 Z（米） |
+| --- | --- | --- |
+| UR5e | (0, 0) | 0.4880 |
+| KUKA iiwa 14 | (-0.1340, -0.2163) | 0.7382 |
+| Flexiv Rizon 4 | (-0.2540, -0.2122) | 0.6083 |
+
+KUKA 的 J2 − J4 和 Flexiv 的 J4 − J2 均为 π/2。两者的前臂轴线与桌面平行。
+Flexiv 的 J5 和 J7 分别为 +π/2 和 −π/2，绕前臂旋转腕部并保持掌面向下。
+这使 J6 轴心比末节原点高 73 mm，保留原有连接尺寸，无额外延长件。
+`tests/test_arm_alignment.py` 检查三个组合的实际初始姿态、桌面移动、末端控制、
+杯位边界的逆解，以及 Flexiv 向杯旁下探时的腕部朝向。
+
+## 控制接口
+
+S0 从 `episode_meta["action_schema"]` 读取当前组合的动作顺序和维度。
+三套组合的 `absolute_eef_pose` 都是 29 维，依次为世界系 XYZ、旋转矩阵的前两列
+（逐列连接）及手指关节目标。掌面向下的 Rot6D 为 `[-1, 0, 0, 0, 0, -1]`。
+`delta_eef_pose` 在上次末端目标或当前姿态上累加后重新正交化。
+`absolute_qpos` 和 `delta_qpos` 按各组合的实际执行器顺序发送。
+不同臂的限位、碰撞几何和动态响应各异，应分别验证操作轨迹和接触结果。

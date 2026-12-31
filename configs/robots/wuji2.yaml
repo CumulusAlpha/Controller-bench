@@ -1,4 +1,18 @@
 robot_id: wuji2
+model_name: wujihand2_2-right
+# Mounted wrist target in world metres. Z follows from the arm home and table height.
+home_xy: [-0.13700045, 0.52083672]
+# Pose of r_mount in the corresponding arm's flange_body frame (metres, quaternion WXYZ).
+arm_mounts:
+  ur5e:
+    pos: [0, 0.1, 0]
+    quat_wxyz: [0.7071067812, 0.7071067812, 0, 0]
+  kuka_iiwa_14:
+    pos: [0, 0, 0.045]
+    quat_wxyz: [0, 0.7071067812, 0.7071067812, 0]
+  flexiv_rizon4:
+    pos: [0, 0, 0.081]
+    quat_wxyz: [0, 0.7071067812, -0.7071067812, 0]
 display_name: Wuji Hand 2.2 (right)
 status: active
 default_side: right

@@ -21,13 +21,16 @@
 
 ## 机器人入口
 
-仓库只保留两套机器人资源。
+| 资源 | 入口 | 来源和许可证 |
+| --- | --- | --- |
+| UR5e | `robots/mjcf/ur5e/ur5e.xml` | 已有机械臂模型 |
+| KUKA iiwa 14 | `robots/mjcf/kuka_iiwa_14/iiwa14.xml` | [Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/main/kuka_iiwa_14) · [BSD 3-Clause](robots/meshes/kuka_iiwa_14/LICENSE) |
+| Flexiv Rizon 4 | `robots/mjcf/flexiv_rizon4/flexiv_rizon4.xml` | [Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/main/flexiv_rizon4) · [Apache 2.0](robots/meshes/flexiv_rizon4/LICENSE) |
+| Wuji Hand 2.2 右手 | `robots/mjcf/wuji2/right.xml` | 可用 `WUJI2_MODEL_DIR` 指向外部 hand2_2 目录 |
 
-| 资源 | 入口 |
-| --- | --- |
-| `ur5e` | `robots/mjcf/ur5e/ur5e.xml`，只包含 UR5e 机械臂网格 |
-| `wuji2` | `robots/mjcf/wuji2/right.xml`，只包含 Wuji Hand 2.2 右手网格 |
+KUKA 和 Flexiv 使用 MuJoCo Menagerie 的 Git 树 `75baad4273c9baa79bbafd158a96098831a96b3a`。
+保留原始网格及各自许可证。两个 XML 均修改了网格路径，去掉 Motrix 忽略的高光属性。
+KUKA 显式声明关节轴，将仿射执行器改写为等增益位置执行器。
+Flexiv 将继承自关节的控制范围展开成显式数值，保留各连杆的重力补偿。
 
-`configs/robots/ur5e_wuji2.yaml` 是二者的运行时装配配置。装配器加载独立的 UR5e MJCF，再挂载 `wuji2/right.xml`。设置 `WUJI2_MODEL_DIR` 可以改用外部 `hand2_2` 目录。
-
-各机器人子目录下的 `SOURCE.md` 记录资产来源。
+运行时由 [臂手配置](../docs/arm_actions.md) 指定安装变换、共享手腕位置和默认关节角。

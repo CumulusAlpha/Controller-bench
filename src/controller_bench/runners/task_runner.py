@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import asdict
+from math import isfinite
 from statistics import fmean
 from typing import Any
 
 from ..adapters import BaseAgent, S0Controller, ToolOptions
 from ..core.base_env import BaseTaskEnv
 from ..core.base_track import BaseDatasetBuilder, BaseTrackEvaluator
+from ..core.registry import load_robot_config
 from ..core.taxonomy import TrackId
 from ..core.types import EpisodeSpec
 from ..metrics.agent_s0 import aggregate_agent_metrics
@@ -28,6 +30,9 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
         task_id: str,
         seed: int = 0,
         num_episodes: int = 1,
+        arm: str | None = None,
+        hand: str | None = None,
+        hand_xy: tuple[float, float] | None = None,
         demo_video_path: str | None = None,
     ) -> list[EpisodeSpec]:
         if task_id not in list_tasks(self.track_id):
@@ -43,6 +48,23 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
                 raise ValueError("Task returned a mismatched track or duplicate episode ID")
             if any(goal.skill not in task.available_skills for goal in episode.goals):
                 raise ValueError(f"Undeclared evaluation goal skill for task {task_id!r}")
+            if arm is not None or hand is not None or hand_xy is not None:
+                scene = episode.scene
+                original = load_robot_config(scene.robot_id)
+                if not original.arm_id or any(g.target_robot_qpos is not None for g in episode.goals):
+                    raise ValueError("Arm selection requires a mounted arm task with Cartesian goals")
+                config = load_robot_config(f"{arm or original.arm_id}_{hand or original.hand_id}")
+                xy = hand_xy if hand_xy is not None else config.home_xy
+                if not config.mount or scene.hand_mode not in config.supported_modes:
+                    raise ValueError("Incompatible arm and hand configuration")
+                if xy is None or len(xy) != 2 or not all(map(isfinite, xy)):
+                    raise ValueError("Expected a finite wrist XY target")
+                # Always start a selected assembly at its calibrated posture.
+                scene.robot_id = config.robot_id
+                scene.initial_robot_qpos = None
+                scene.initial_robot_base_pose = None
+                scene.arm_home_xy = xy
+                episode.episode_id += f"_{config.robot_id}_{xy[0]}_{xy[1]}"
             seen.add(episode.episode_id)
             episode.metadata.update(task_id=task_id, seed=current)
             SceneManager().configure(episode)

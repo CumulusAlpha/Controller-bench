@@ -94,6 +94,7 @@ class BaseTaskEnv:
             background=self.build_background(episode.scene.background),
             initial_hand_pose=episode.scene.initial_hand_pose,
             initial_robot_base_pose=episode.scene.initial_robot_base_pose,
+            arm_home_xy=episode.scene.arm_home_xy,
             initial_robot_qpos=episode.scene.initial_robot_qpos,
         )
 

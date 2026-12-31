@@ -1,0 +1,9 @@
+display_name: KUKA iiwa 14
+mjcf: assets/robots/mjcf/kuka_iiwa_14/iiwa14.xml
+base_body: base
+base_radius_m: 0.151
+base_yaw_rad: 1.5707963267948966
+flange_body: link7
+joint_names: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
+# J2 - J4 = pi/2 keeps the forearm horizontal. J6 is straight.
+default_qpos: [0, 0.45, 0, -1.1207963267948966, 0, 0, 0]

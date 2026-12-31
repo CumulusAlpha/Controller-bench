@@ -6,7 +6,7 @@ import math
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, FiniteFloat, field_validator
 
 from .taxonomy import SplitTag, TrackId
 
@@ -67,8 +67,9 @@ class BackgroundSpec(BaseModel):
       or a custom MJCF file with static/articulated props, lighting, and distractors).
     """
 
-    preset: Literal["empty", "tabletop", "workbench", "kitchen", "lab", "custom"] = "tabletop"
+    preset: Literal["empty", "tabletop", "workbench", "kitchen", "lab", "home", "custom"] = "tabletop"
     mjcf_path: str | None = None
+    kitchen_offset_y_m: FiniteFloat = 0.0
     table_height: float = 0.0
     table_size_xy: list[float] = Field(default_factory=lambda: [1.0, 0.8])
     table_center_xy: list[float] = Field(default_factory=lambda: [0.0, 0.0])
@@ -79,6 +80,29 @@ class BackgroundSpec(BaseModel):
     cameras: list[CameraConfig] = Field(default_factory=list)
     distractors: list[dict[str, Any]] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def home(
+        cls, *, static_props: list[dict[str, Any]] | None = None, mjcf_path: str | None = None
+    ) -> BackgroundSpec:
+        """Walnut dining table and kitchen, with an optional task fixture."""
+        return cls(
+            preset="home",
+            table_center_xy=[0.0, 0.38],
+            table_size_xy=[1.4, 1.6],
+            static_props=static_props or [],
+            mjcf_path=mjcf_path,
+        )
+
+    @classmethod
+    def workbench(cls, *, static_props: list[dict[str, Any]] | None = None) -> BackgroundSpec:
+        """Shared four-leg arm workstation. The robot base and working surface stay at Z=0."""
+        return cls(
+            preset="workbench",
+            table_center_xy=[0.0, 0.38],
+            table_size_xy=[1.4, 1.6],
+            static_props=static_props or [],
+        )
 
 
 class ObjectPart(BaseModel):
@@ -121,8 +145,22 @@ class ObjectSpec(BaseModel):
     initial_pose: Pose6D = Field(default_factory=Pose6D)
 
 
+class HandMount(Pose6D):
+    """Explicit pose of the hand root in the arm's terminal link frame."""
+
+    pos: list[FiniteFloat] = Field(min_length=3, max_length=3)
+    quat_wxyz: list[FiniteFloat] = Field(min_length=4, max_length=4)
+
+    @field_validator("quat_wxyz")
+    @classmethod
+    def unit_quaternion(cls, values: list[float]) -> list[float]:
+        if not math.isclose(math.hypot(*values), 1.0, abs_tol=1e-5):
+            raise ValueError("Hand mount requires a unit WXYZ quaternion")
+        return values
+
+
 class RobotConfig(BaseModel):
-    """Embodiment specification for Wuji Hand 2.2 and the UR5e assembly."""
+    """Resolved standalone hand or arm and hand assembly."""
 
     robot_id: str = "wuji2"
     display_name: str = "Wuji Hand 2.2"
@@ -135,7 +173,18 @@ class RobotConfig(BaseModel):
     arm_joint_names: list[str] = Field(default_factory=list)
     hand_joint_names: list[str] = Field(default_factory=list)
     eef_body: str | None = None
-    mounted_hand_model: Literal["wujihand2_2-right"] | None = None
+    model_name: str | None = None
+    home_xy: tuple[float, float] | None = None
+    arm_mounts: dict[str, HandMount] = Field(default_factory=dict)
+    mounted_hand_model: str | None = None
+    arm_id: str | None = None
+    hand_id: str | None = None
+    hand_root: str | None = None
+    hand_mjcf: str | None = None
+    flange_body: str | None = None
+    mount: Pose6D | None = None
+    base_yaw_rad: float = 0.0
+    base_radius_m: float = Field(default=0.0, ge=0)
     eef_bias_compensation: bool = False
     wrist_camera: str | None = None
     num_actuated_joints: int = 20
@@ -157,6 +206,7 @@ class SceneSpec(BaseModel):
     )
     initial_robot_qpos: list[float] | None = None
     initial_robot_base_pose: Pose6D | None = None
+    arm_home_xy: tuple[float, float] | None = None
 
 
 class GoalSpec(BaseModel):
