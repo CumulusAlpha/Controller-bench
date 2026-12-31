@@ -52,3 +52,25 @@ def test_legacy_tabletop_unchanged():
     geoms = geometry(BackgroundSpec(preset="tabletop"))
     assert set(geoms) == {"bench_floor", "bench_table"}
     assert geoms["bench_floor"].get("pos") == "0 0 -0.05"
+
+
+@pytest.mark.parametrize("task_id", ["mug_flipping", "mug_hanging"])
+def test_mug_tasks_leave_space_behind_table(task_id):
+    from controller_bench.core.taxonomy import TrackId
+    from controller_bench.tasks.mug_flipping import MugFlippingTask
+    from controller_bench.tasks.mug_hanging import MugHangingTask
+
+    task = MugFlippingTask() if task_id == "mug_flipping" else MugHangingTask()
+    scene = task.build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene
+    bg = scene.background
+    _, elements = build_background_elements(bg)
+    table = next(g for g in elements if g.get("name") == "bench_table")
+    counter = next(g for g in elements if g.get("size") == "2.5 0.262 0.024")
+
+    def y_edge(geom, sign):
+        return float(geom.get("pos").split()[1]) + sign * float(geom.get("size").split()[1])
+
+    assert y_edge(table, -1) - y_edge(counter, 1) == pytest.approx(0.82)
+    if task_id == "mug_hanging":
+        tree = next(g for g in elements if g.get("name") == "mug_tree")
+        assert list(map(float, tree.get("pos").split())) == pytest.approx([0.075, 0.575, 0])

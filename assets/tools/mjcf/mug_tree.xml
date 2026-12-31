@@ -1,0 +1,27 @@
+<mujoco model="oak_mug_tree">
+  <compiler angle="radian" meshdir="../meshes/mug_tree" />
+  <asset>
+    <mesh name="oak_foot" file="foot.stl" />
+    <mesh name="oak_post" file="post.stl" />
+    <mesh name="oak_peg" file="peg.stl" />
+  </asset>
+  <worldbody>
+    <body name="mug_tree" pos="0.075 0.575 0">
+      <geom type="mesh" mesh="oak_foot" rgba="0.69 0.43 0.20 1" contype="0" conaffinity="0" mass="0" />
+      <geom type="mesh" mesh="oak_post" rgba="0.79 0.55 0.29 1" contype="0" conaffinity="0" mass="0" />
+      <geom type="cylinder" name="tree_foot" size="0.096 0.0085" rgba="0 0 0 0" solref="0.004 1" friction="0.9 0.005 0.0001" pos="0 0 0.0085" />
+      <geom type="cylinder" name="tree_post" size="0.014 0.174" rgba="0 0 0 0" solref="0.004 1" friction="0.9 0.005 0.0001" pos="0 0 0.191" />
+      <geom type="cylinder" pos="0 0 0.004" size="0.0962 0.001" rgba="0.48 0.27 0.11 1" contype="0" conaffinity="0" />
+      <geom type="cylinder" pos="0 0 0.022" size="0.02 0.002" rgba="0.48 0.27 0.11 1" contype="0" conaffinity="0" />
+      <geom type="cylinder" pos="0 0 0.353" size="0.0141 0.0009" rgba="0.48 0.27 0.11 1" contype="0" conaffinity="0" />
+      <geom type="mesh" mesh="oak_peg" rgba="0.84 0.61 0.34 1" contype="0" conaffinity="0" mass="0" pos="0 0 0.143" quat="0.81870444 0 -0.57421515 0" />
+      <geom type="capsule" name="peg_lower_left" size="0.006" rgba="0 0 0 0" solref="0.004 1" friction="0.9 0.005 0.0001" fromto="0 0 0.143 -0.12693037 0 0.18897478" />
+      <geom type="mesh" mesh="oak_peg" rgba="0.84 0.61 0.34 1" contype="0" conaffinity="0" mass="0" pos="0 0 0.143" quat="0.81870444 0 0.57421515 0" />
+      <geom type="capsule" name="peg_lower_right" size="0.006" rgba="0 0 0 0" solref="0.004 1" friction="0.9 0.005 0.0001" fromto="0 0 0.143 0.12693037 0 0.18897478" />
+      <geom type="mesh" mesh="oak_peg" rgba="0.84 0.61 0.34 1" contype="0" conaffinity="0" mass="0" pos="0 0 0.293" quat="0.81870444 0 -0.57421515 0" />
+      <geom type="capsule" name="peg_upper_left" size="0.006" rgba="0 0 0 0" solref="0.004 1" friction="0.9 0.005 0.0001" fromto="0 0 0.293 -0.12693037 0 0.33897478" />
+      <geom type="mesh" mesh="oak_peg" rgba="0.84 0.61 0.34 1" contype="0" conaffinity="0" mass="0" pos="0 0 0.293" quat="0.81870444 0 0.57421515 0" />
+      <geom type="capsule" name="peg_upper_right" size="0.006" rgba="0 0 0 0" solref="0.004 1" friction="0.9 0.005 0.0001" fromto="0 0 0.293 0.12693037 0 0.33897478" />
+    </body>
+  </worldbody>
+</mujoco>
