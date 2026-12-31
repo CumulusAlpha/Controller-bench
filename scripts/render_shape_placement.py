@@ -25,7 +25,7 @@ def load_scene(out):
         a.set("file", str((out / a.get("file")).resolve()))
     world = root.find("worldbody")
     for g in world.iter("geom"):
-        if "wuji2:" in g.get("mesh", "") and g.get("group") != "1":
+        if any(hand in g.get("mesh", "") for hand in ("wuji2:", "sharpa:")) and g.get("group") != "1":
             g.set("rgba", "0 0 0 0")
     ET.SubElement(
         world,

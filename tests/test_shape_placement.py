@@ -183,12 +183,14 @@ def test_motrix_idle_and_rim(ep):
                 assert r["metrics"][n + "_tilt_rad"] == pytest.approx(np.pi / 2, abs=0.003)
 
 
-def test_bimanual_motrix_rollout(tmp_path):
-    r = record(tmp_path, 7)
+@pytest.mark.parametrize("hand, width", [("wuji2", 26), ("sharpa", 28)])
+def test_bimanual_motrix_rollout(tmp_path, hand, width):
+    r = record(tmp_path, 7, hand)
+    assert r["robot_id"] == f"ur5e_{hand}"
     assert r["success"] and r["seated_after_retreat"]
     assert [m["score"] for m in r["milestones"]] == [0, 25, 50, 75, 100]
     trace = json.loads((tmp_path / "trace.json").read_text())
-    for offset in (0, 26):
+    for offset in (0, width):
         assert np.ptp([f["qpos"][offset] for f in trace]) > 0.2
     for name in ("cross", "hexagon"):
         assert trace[1]["metrics"][name + "_tilt_rad"] > 1.5

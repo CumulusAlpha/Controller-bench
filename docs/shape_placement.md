@@ -21,13 +21,13 @@ Track 5 功能任务 `shape_placement`。插件为 `controller_bench.tasks.shape
 
 所有 seed 都包含两个竖放物体。平放块中心距桌面中线 235–280 mm，竖放块外侧面距中线约 321–354 mm。每块独立采样行方向偏置 ±2 mm、绕竖直轴旋转 ±0.045 rad。竖放块额外绕自身 Y 轴转 ±π/2，按最低顶点设置初始高度，留出 0.2 mm 沉降间隙。
 
-两套 UR5e 和 Wuji Hand 2.2 采用固定双底座。左右手使用 Wuji 官方独立模型。配置为 `ur5e_wuji2` 和 `bimanual`。使用 52 维关节指令，左侧 6+20，右侧 6+20，不提供双腕 EEF 模式。左右手在各自的法兰坐标系中独立配置安装旋转。
+两套 UR5e 采用固定双底座，`hand_mode` 为 `bimanual`。默认使用 `ur5e_wuji2`，每侧 6+20 个关节，共 52 维。可切换到 `ur5e_sharpa`，每侧 6+22 个关节，共 56 维。左右手在各自的法兰坐标系中独立配置安装旋转。演示使用关节指令，不提供双腕 EEF 模式。
 
 - `assets/tools/mjcf/shape_placement.xml` 是运行时背景与槽板，积木由插件作为自由刚体装入。
 - `assets/tools/meshes/shape_placement/` 含 STL 及对应几何定义 `pieces.json`。
 - `configs/arms/ur5e.yaml` 的 `bimanual` 设置底座间距 0.82 m、Y 偏移 −0.32 m 和左右臂默认关节角。装配器和脚本策略共用该布局，任务将双臂参考系放在桌面高度。
-- 运行时读取 `configs/arms/ur5e.yaml` 和 `configs/robots/wuji2.yaml` 装配机器人。演示将完整场景写在输出目录的 `scene.xml`，初始关节和物体位姿见 `trace.json` 首帧。桌面、拼板和积木的生成器是 `draft_scripts/build_shape_assets.py`。
-- 数据准备时加 `--hand sharpa` 可换为双臂 Sharpa Wave。演示策略依赖 Wuji 的关节顺序和中指几何。
+- 运行时读取 `configs/arms/ur5e.yaml` 和 `configs/robots/` 下对应的手部配置装配机器人。演示将完整场景写在输出目录的 `scene.xml`，初始关节和物体位姿见 `trace.json` 首帧。桌面、拼板和积木的生成器是 `draft_scripts/build_shape_assets.py`。
+- 数据准备和演示均可加 `--hand sharpa` 切换到 Sharpa Wave。策略按手型配置中指偏移和其余关节的弯曲角度，推星形块时 Sharpa 中指浅插 8 mm。
 
 ## 成功与分数
 
@@ -48,12 +48,15 @@ Track 5 功能任务 `shape_placement`。插件为 `controller_bench.tasks.shape
 .venv/bin/cbench prepare track5 --task-module controller_bench.tasks.shape_placement \
   --task shape_placement --seed 7 --output-dir outputs/shape_placement_seed7
 .venv/bin/python scripts/run_shape_placement_demo.py --seed 7 --output-dir outputs/shape_placement_seed7
+.venv/bin/python scripts/run_shape_placement_demo.py --hand sharpa --seed 7 --output-dir outputs/shape_sharpa_seed7
 .venv/bin/python -m pytest -q tests/test_shape_placement.py
 ```
 
 `SorterAgent` 使用固定拼板布局，`ScriptPolicy` 使用 STATE 观测和解析逆运动学。双臂错开进入中央区域。先利用中心指孔引导平放块，再推倒竖放块，重新读取其物体位置后引导入槽。全程仅发出关节目标。脚本未验证任意摆位、视觉感知或空中抓取。
 
 ## 验证记录
+
+在 Motrix 上使用 `ur5e_sharpa` 和 `shape_placement_slide` 运行 seed 0–9，8 次获得 100 分，撤手后四块均保持入槽。seed 3 和 9 的五角星未入槽，首个子目标超时，均为 25 分。seed 7 在 17.40 s 完成，两步 WaitProbe 静置得到 0 分、超时、无缺测。报告见 `outputs/shape_sharpa_seed7/result.json` 和 `outputs/shape_sharpa_seed7/wait/eval_report.json`。
 
 以下记录来自镜像初态调整前的版本。在 Motrix 上使用 `dual_ur5e_wuji2` 和 `shape_placement_slide` 运行 seed 0–9，10 次均为 100 分，成功时间 17.36–17.40 s。seed 7 在 4.66、7.62、14.36、17.38 s 分别达到 25、50、75、100 分。终局后另执行 132 步撤手，四块仍在槽内。报告见 `outputs/assembled_shape_seed7/result.json`。
 

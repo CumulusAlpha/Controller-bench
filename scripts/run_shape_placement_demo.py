@@ -41,15 +41,15 @@ class SorterAgent(BaseAgent):
         ]
 
 
-def record(out, seed):
+def record(out, seed, hand=None):
     out.mkdir(parents=True, exist_ok=True)
     builder = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL)
     path = builder.save_dataset(
-        builder.build(task_id=ShapePlacementTask.task_id, seed=seed), out / "dataset.json"
+        builder.build(task_id=ShapePlacementTask.task_id, seed=seed, hand=hand), out / "dataset.json"
     )
     ep = builder.load_dataset(path)[1][0]
     rt = TaskRuntime(BaseTaskEnv(backend_type="motrix"))
-    policy = ScriptPolicy()
+    policy = ScriptPolicy(ep.scene.robot_id)
     trace = []
     milestones = []
     names = [o.name for o in ep.scene.objects]
@@ -133,10 +133,11 @@ def record(out, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--hand", choices=("wuji2", "sharpa"))
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--no-video", action="store_true")
     args = parser.parse_args()
-    result = record(args.output_dir, args.seed)
+    result = record(args.output_dir, args.seed, args.hand)
     print(result)
     if not args.no_video:
         from render_shape_placement import render
