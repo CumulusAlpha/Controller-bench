@@ -15,6 +15,7 @@ from controller_bench.core.scene import (
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import SceneSpec
 from controller_bench.tasks.hammer_nail import HammerNailTask
+from controller_bench.tasks.shape_placement import ShapePlacementTask
 
 ASSETS = REPO_ROOT / "assets"
 
@@ -26,6 +27,15 @@ def test_category_pairs():
         assert (category / "mjcf").is_dir(), category
         assert (category / "meshes").is_dir(), category
         referenced = set()
+        # The sorter loads its loose pieces from ObjectSpec at scene assembly time.
+        if category.name == "tools":
+            scene = ShapePlacementTask().build_episode(TrackId.TRACK5_FUNCTIONAL).scene
+            for obj in scene.objects:
+                meshes, _ = build_object_element(obj)
+                for mesh in meshes:
+                    path = Path(mesh.attrib["file"]).resolve(strict=True)
+                    assert path.is_relative_to(category / "meshes")
+                    referenced.add(path)
         for xml in (category / "mjcf").rglob("*.xml"):
             root = ET.parse(xml)
             compiler = root.find("compiler")

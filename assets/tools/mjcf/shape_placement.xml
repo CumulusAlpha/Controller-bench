@@ -1,0 +1,229 @@
+<mujoco model="shape_placement_home">
+  <compiler angle="radian" meshdir="../meshes/shape_placement" />
+  <asset>
+    <mesh name="rim_star_0" file="rim_star_0.stl" />
+    <mesh name="rim_star_1" file="rim_star_1.stl" />
+    <mesh name="rim_star_2" file="rim_star_2.stl" />
+    <mesh name="rim_star_3" file="rim_star_3.stl" />
+    <mesh name="rim_star_4" file="rim_star_4.stl" />
+    <mesh name="rim_star_5" file="rim_star_5.stl" />
+    <mesh name="rim_star_6" file="rim_star_6.stl" />
+    <mesh name="rim_star_7" file="rim_star_7.stl" />
+    <mesh name="rim_star_8" file="rim_star_8.stl" />
+    <mesh name="rim_star_9" file="rim_star_9.stl" />
+    <mesh name="rim_star_10" file="rim_star_10.stl" />
+    <mesh name="rim_star_11" file="rim_star_11.stl" />
+    <mesh name="rim_star_12" file="rim_star_12.stl" />
+    <mesh name="rim_star_13" file="rim_star_13.stl" />
+    <mesh name="tile_star" file="tile_star.stl" />
+    <mesh name="rim_triangle_0" file="rim_triangle_0.stl" />
+    <mesh name="rim_triangle_1" file="rim_triangle_1.stl" />
+    <mesh name="rim_triangle_2" file="rim_triangle_2.stl" />
+    <mesh name="rim_triangle_3" file="rim_triangle_3.stl" />
+    <mesh name="rim_triangle_4" file="rim_triangle_4.stl" />
+    <mesh name="rim_triangle_5" file="rim_triangle_5.stl" />
+    <mesh name="rim_triangle_6" file="rim_triangle_6.stl" />
+    <mesh name="tile_triangle" file="tile_triangle.stl" />
+    <mesh name="rim_cross_0" file="rim_cross_0.stl" />
+    <mesh name="rim_cross_1" file="rim_cross_1.stl" />
+    <mesh name="rim_cross_2" file="rim_cross_2.stl" />
+    <mesh name="rim_cross_3" file="rim_cross_3.stl" />
+    <mesh name="rim_cross_4" file="rim_cross_4.stl" />
+    <mesh name="rim_cross_5" file="rim_cross_5.stl" />
+    <mesh name="rim_cross_6" file="rim_cross_6.stl" />
+    <mesh name="rim_cross_7" file="rim_cross_7.stl" />
+    <mesh name="rim_cross_8" file="rim_cross_8.stl" />
+    <mesh name="rim_cross_9" file="rim_cross_9.stl" />
+    <mesh name="rim_cross_10" file="rim_cross_10.stl" />
+    <mesh name="rim_cross_11" file="rim_cross_11.stl" />
+    <mesh name="tile_cross" file="tile_cross.stl" />
+    <mesh name="rim_hexagon_0" file="rim_hexagon_0.stl" />
+    <mesh name="rim_hexagon_1" file="rim_hexagon_1.stl" />
+    <mesh name="rim_hexagon_2" file="rim_hexagon_2.stl" />
+    <mesh name="rim_hexagon_3" file="rim_hexagon_3.stl" />
+    <mesh name="rim_hexagon_4" file="rim_hexagon_4.stl" />
+    <mesh name="rim_hexagon_5" file="rim_hexagon_5.stl" />
+    <mesh name="rim_hexagon_6" file="rim_hexagon_6.stl" />
+    <mesh name="rim_hexagon_7" file="rim_hexagon_7.stl" />
+    <mesh name="rim_hexagon_8" file="rim_hexagon_8.stl" />
+    <mesh name="rim_hexagon_9" file="rim_hexagon_9.stl" />
+    <mesh name="tile_hexagon" file="tile_hexagon.stl" />
+  </asset>
+  <worldbody>
+    <geom name="table_side_-1" type="box" pos="-0.42 0.08 0.74" rgba=".96 .96 .95 1" size="0.27 0.51 0.02" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="table_end_-1" type="box" pos="0 -0.25 0.74" rgba=".96 .96 .95 1" size="0.15 0.18 0.02" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="leg_-1_-1" type="box" pos="-0.617 -0.359 0.36" rgba=".96 .96 .95 1" size="0.032 0.032 0.36" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="foot_-1_-1" type="box" pos="-0.617 -0.359 0.012" rgba=".33 .19 .106 1" size="0.033 0.033 0.012" contype="0" conaffinity="0" />
+    <geom name="trim_-1_-1" type="box" pos="-0.617 -0.359 0.66" rgba=".87 .665 .415 1" size="0.033 0.033 0.009" contype="0" conaffinity="0" />
+    <geom name="leg_-1_1" type="box" pos="-0.617 0.519 0.36" rgba=".96 .96 .95 1" size="0.032 0.032 0.36" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="foot_-1_1" type="box" pos="-0.617 0.519 0.012" rgba=".33 .19 .106 1" size="0.033 0.033 0.012" contype="0" conaffinity="0" />
+    <geom name="trim_-1_1" type="box" pos="-0.617 0.519 0.66" rgba=".87 .665 .415 1" size="0.033 0.033 0.009" contype="0" conaffinity="0" />
+    <geom name="table_side_1" type="box" pos="0.42 0.08 0.74" rgba=".96 .96 .95 1" size="0.27 0.51 0.02" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="table_end_1" type="box" pos="0 0.41 0.74" rgba=".96 .96 .95 1" size="0.15 0.18 0.02" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="leg_1_-1" type="box" pos="0.617 -0.359 0.36" rgba=".96 .96 .95 1" size="0.032 0.032 0.36" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="foot_1_-1" type="box" pos="0.617 -0.359 0.012" rgba=".33 .19 .106 1" size="0.033 0.033 0.012" contype="0" conaffinity="0" />
+    <geom name="trim_1_-1" type="box" pos="0.617 -0.359 0.66" rgba=".87 .665 .415 1" size="0.033 0.033 0.009" contype="0" conaffinity="0" />
+    <geom name="leg_1_1" type="box" pos="0.617 0.519 0.36" rgba=".96 .96 .95 1" size="0.032 0.032 0.36" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="foot_1_1" type="box" pos="0.617 0.519 0.012" rgba=".33 .19 .106 1" size="0.033 0.033 0.012" contype="0" conaffinity="0" />
+    <geom name="trim_1_1" type="box" pos="0.617 0.519 0.66" rgba=".87 .665 .415 1" size="0.033 0.033 0.009" contype="0" conaffinity="0" />
+    <geom name="plank_0" type="box" pos="0 -2.97 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_1" type="box" pos="0 -2.805 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_2" type="box" pos="0 -2.64 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_3" type="box" pos="0 -2.475 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_4" type="box" pos="0 -2.31 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_5" type="box" pos="0 -2.145 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_6" type="box" pos="0 -1.98 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_7" type="box" pos="0 -1.815 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_8" type="box" pos="0 -1.65 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_9" type="box" pos="0 -1.485 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_10" type="box" pos="0 -1.32 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_11" type="box" pos="0 -1.155 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_12" type="box" pos="0 -0.99 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_13" type="box" pos="0 -0.825 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_14" type="box" pos="0 -0.66 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_15" type="box" pos="0 -0.495 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_16" type="box" pos="0 -0.33 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_17" type="box" pos="0 -0.165 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_18" type="box" pos="0 0 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_19" type="box" pos="0 0.165 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_20" type="box" pos="0 0.33 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_21" type="box" pos="0 0.495 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_22" type="box" pos="0 0.66 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_23" type="box" pos="0 0.825 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_24" type="box" pos="0 0.99 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_25" type="box" pos="0 1.155 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_26" type="box" pos="0 1.32 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_27" type="box" pos="0 1.485 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_28" type="box" pos="0 1.65 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_29" type="box" pos="0 1.815 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_30" type="box" pos="0 1.98 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_31" type="box" pos="0 2.145 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_32" type="box" pos="0 2.31 -0.014" rgba=".63 .45 .32 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_33" type="box" pos="0 2.475 -0.014" rgba=".68 .50 .36 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_34" type="box" pos="0 2.64 -0.014" rgba=".72 .54 .40 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="plank_35" type="box" pos="0 2.805 -0.014" rgba=".67 .47 .33 1" size="3 0.082 0.014" contype="0" conaffinity="0" />
+    <geom name="rug" type="box" pos="0 0.07 0.002" rgba=".38 .51 .52 1" size="1.05 0.775 0.002" contype="0" conaffinity="0" />
+    <geom name="rug_panel" type="box" pos="0 0.07 0.005" rgba=".65 .73 .7 1" size="1 0.725 0.001" contype="0" conaffinity="0" />
+    <geom name="wall" type="box" pos="0 1.75 1.45" rgba=".88 .85 .78 1" size="3 0.04 1.45" contype="0" conaffinity="0" />
+    <geom name="skirting" type="box" pos="0 1.69 0.055" rgba=".96 .96 .95 1" size="3 0.02 0.055" contype="0" conaffinity="0" />
+    <geom name="console" type="box" pos="0 1.44 0.33" rgba=".57 .36 .205 1" size="1 0.2 0.24" contype="0" conaffinity="0" />
+    <geom name="counter" type="box" pos="0 1.44 0.59" rgba=".87 .665 .415 1" size="1.025 0.22 0.02" contype="0" conaffinity="0" />
+    <geom name="door0" type="box" pos="-0.744 1.235 0.334" rgba=".76 .545 .345 1" size="0.244 0.012 0.225" contype="0" conaffinity="0" />
+    <geom name="pull0" type="box" pos="-0.744 1.216 0.47" rgba=".33 .19 .106 1" size="0.064 0.008 0.008" contype="0" conaffinity="0" />
+    <geom name="peg0" type="box" pos="-0.744 1.33 0.05" rgba=".33 .19 .106 1" size="0.03 0.03 0.05" contype="0" conaffinity="0" />
+    <geom name="door1" type="box" pos="-0.248 1.235 0.334" rgba=".76 .545 .345 1" size="0.244 0.012 0.225" contype="0" conaffinity="0" />
+    <geom name="pull1" type="box" pos="-0.248 1.216 0.47" rgba=".33 .19 .106 1" size="0.064 0.008 0.008" contype="0" conaffinity="0" />
+    <geom name="peg1" type="box" pos="-0.248 1.33 0.05" rgba=".33 .19 .106 1" size="0.03 0.03 0.05" contype="0" conaffinity="0" />
+    <geom name="door2" type="box" pos="0.248 1.235 0.334" rgba=".76 .545 .345 1" size="0.244 0.012 0.225" contype="0" conaffinity="0" />
+    <geom name="pull2" type="box" pos="0.248 1.216 0.47" rgba=".33 .19 .106 1" size="0.064 0.008 0.008" contype="0" conaffinity="0" />
+    <geom name="peg2" type="box" pos="0.248 1.33 0.05" rgba=".33 .19 .106 1" size="0.03 0.03 0.05" contype="0" conaffinity="0" />
+    <geom name="door3" type="box" pos="0.744 1.235 0.334" rgba=".76 .545 .345 1" size="0.244 0.012 0.225" contype="0" conaffinity="0" />
+    <geom name="pull3" type="box" pos="0.744 1.216 0.47" rgba=".33 .19 .106 1" size="0.064 0.008 0.008" contype="0" conaffinity="0" />
+    <geom name="peg3" type="box" pos="0.744 1.33 0.05" rgba=".33 .19 .106 1" size="0.03 0.03 0.05" contype="0" conaffinity="0" />
+    <geom name="tv_frame" type="box" pos="0 1.49 1.126" rgba=".05 .063 .079 1" size="0.693 0.027 0.398" contype="0" conaffinity="0" />
+    <geom name="tv_screen" type="box" pos="0 1.46 1.13" rgba=".075 .12 .16 1" size="0.68 0.005 0.379" contype="0" conaffinity="0" />
+    <geom name="tv_led" type="box" pos="0.626 1.457 0.739" rgba=".35 .93 .85 1" size="0.008 0.005 0.002" contype="0" conaffinity="0" />
+    <geom name="tv_stand-1" type="box" pos="-0.485 1.46 0.674" rgba=".05 .063 .079 1" size="0.018 0.021 0.064" contype="0" conaffinity="0" />
+    <geom name="tv_foot-1" type="box" pos="-0.485 1.43 0.618" rgba=".05 .063 .079 1" size="0.081 0.112 0.008" contype="0" conaffinity="0" />
+    <geom name="tv_stand1" type="box" pos="0.485 1.46 0.674" rgba=".05 .063 .079 1" size="0.018 0.021 0.064" contype="0" conaffinity="0" />
+    <geom name="tv_foot1" type="box" pos="0.485 1.43 0.618" rgba=".05 .063 .079 1" size="0.081 0.112 0.008" contype="0" conaffinity="0" />
+    <geom name="book0" type="box" pos="0.83 1.39 0.635" rgba=".21 .35 .38 1" size="0.11 0.085 0.024" contype="0" conaffinity="0" euler="0 0 0.0" />
+    <geom name="book1" type="box" pos="0.83 1.39 0.685" rgba=".96 .96 .95 1" size="0.11 0.085 0.024" contype="0" conaffinity="0" euler="0 0 0.06" />
+    <geom name="book2" type="box" pos="0.83 1.39 0.735" rgba=".87 .41 .15 1" size="0.11 0.085 0.024" contype="0" conaffinity="0" euler="0 0 0.12" />
+    <geom name="pot0" type="cylinder" pos="-0.84 1.396 0.66372" rgba=".79 .443 .31 1" size="0.05236 0.05372" contype="0" conaffinity="0" />
+    <geom name="soil0" type="cylinder" pos="-0.84 1.396 0.71982" rgba=".33 .19 .106 1" size="0.04964 0.00272" contype="0" conaffinity="0" />
+    <geom name="leaf0_0" type="ellipsoid" pos="-0.8026 1.396 0.7834" rgba=".15 .368 .238 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="-0 1 0 0.48" />
+    <geom name="leaf0_1" type="ellipsoid" pos="-0.884443288 1.43671069 0.79564" rgba=".28 .52 .29 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="-0.675463181 -0.737393716 0 0.54" />
+    <geom name="leaf0_2" type="ellipsoid" pos="-0.83439076 1.33213953 0.80788" rgba=".09 .31 .25 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="0.996164609 0.0874989834 0 0.6" />
+    <geom name="leaf0_3" type="ellipsoid" pos="-0.816856339 1.4261937 0.82012" rgba=".15 .368 .238 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="-0.793667864 0.608351315 0 0.66" />
+    <geom name="leaf0_4" type="ellipsoid" pos="-0.895043879 1.38625516 0.83236" rgba=".28 .52 .29 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="0.174326781 -0.984687856 0 0.72" />
+    <geom name="leaf0_5" type="ellipsoid" pos="-0.783376551 1.35999542 0.7834" rgba=".09 .31 .25 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="0.536572918 0.843853959 0 0.48" />
+    <geom name="leaf0_6" type="ellipsoid" pos="-0.850372366 1.43455076 0.79564" rgba=".15 .368 .238 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="-0.965657777 -0.259817356 0 0.54" />
+    <geom name="leaf0_7" type="ellipsoid" pos="-0.863652019 1.35043081 0.80788" rgba=".28 .52 .29 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="0.887567034 -0.460678587 0 0.6" />
+    <geom name="leaf0_8" type="ellipsoid" pos="-0.77517858 1.41969429 0.82012" rgba=".09 .31 .25 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="-0.343314929 0.939220347 0 0.66" />
+    <geom name="leaf0_9" type="ellipsoid" pos="-0.87964679 1.41235026 0.83236" rgba=".15 .368 .238 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="-0.381250492 -0.924471775 0 0.72" />
+    <geom name="leaf0_10" type="ellipsoid" pos="-0.820080777 1.35347452 0.7834" rgba=".28 .52 .29 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="0.905578362 0.424179007 0 0.48" />
+    <geom name="leaf0_11" type="ellipsoid" pos="-0.819167005 1.46251307 0.79564" rgba=".09 .31 .25 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="-0.954285094 0.298897906 0 0.54" />
+    <geom name="leaf0_12" type="ellipsoid" pos="-0.880394603 1.37256669 0.80788" rgba=".15 .368 .238 1" size="0.02142 0.01258 0.0918" contype="0" conaffinity="0" axisangle="0.501789301 -0.864989883 0 0.6" />
+    <geom name="pot1" type="cylinder" pos="1.34 1.29 0.1738" rgba=".79 .443 .31 1" size="0.1694 0.1738" contype="0" conaffinity="0" />
+    <geom name="soil1" type="cylinder" pos="1.34 1.29 0.3553" rgba=".33 .19 .106 1" size="0.1606 0.0088" contype="0" conaffinity="0" />
+    <geom name="leaf1_0" type="ellipsoid" pos="1.461 1.29 0.561" rgba=".15 .368 .238 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="-0 1 0 0.48" />
+    <geom name="leaf1_1" type="ellipsoid" pos="1.19621289 1.42171105 0.6006" rgba=".28 .52 .29 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="-0.675463181 -0.737393716 0 0.54" />
+    <geom name="leaf1_2" type="ellipsoid" pos="1.35814754 1.08339259 0.6402" rgba=".09 .31 .25 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="0.996164609 0.0874989834 0 0.6" />
+    <geom name="leaf1_3" type="ellipsoid" pos="1.41487655 1.38768552 0.6798" rgba=".15 .368 .238 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="-0.793667864 0.608351315 0 0.66" />
+    <geom name="leaf1_4" type="ellipsoid" pos="1.16191686 1.25847259 0.7194" rgba=".28 .52 .29 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="0.174326781 -0.984687856 0 0.72" />
+    <geom name="leaf1_5" type="ellipsoid" pos="1.52319351 1.17351459 0.561" rgba=".09 .31 .25 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="0.536572918 0.843853959 0 0.48" />
+    <geom name="leaf1_6" type="ellipsoid" pos="1.30644235 1.41472304 0.6006" rgba=".15 .368 .238 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="-0.965657777 -0.259817356 0 0.54" />
+    <geom name="leaf1_7" type="ellipsoid" pos="1.26347876 1.14257025 0.6402" rgba=".28 .52 .29 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="0.887567034 -0.460678587 0 0.6" />
+    <geom name="leaf1_8" type="ellipsoid" pos="1.54971636 1.366658 0.6798" rgba=".09 .31 .25 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="-0.343314929 0.939220347 0 0.66" />
+    <geom name="leaf1_9" type="ellipsoid" pos="1.21173097 1.34289792 0.7194" rgba=".15 .368 .238 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="-0.381250492 -0.924471775 0 0.72" />
+    <geom name="leaf1_10" type="ellipsoid" pos="1.40444455 1.15241755 0.561" rgba=".28 .52 .29 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="0.905578362 0.424179007 0 0.48" />
+    <geom name="leaf1_11" type="ellipsoid" pos="1.40740087 1.50518934 0.6006" rgba=".09 .31 .25 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="-0.954285094 0.298897906 0 0.54" />
+    <geom name="leaf1_12" type="ellipsoid" pos="1.20931158 1.21418634 0.6402" rgba=".15 .368 .238 1" size="0.0693 0.0407 0.297" contype="0" conaffinity="0" axisangle="0.501789301 -0.864989883 0 0.6" />
+    <geom name="slat0" type="box" pos="-1.65 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat1" type="box" pos="-1.608 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat2" type="box" pos="-1.566 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat3" type="box" pos="-1.524 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat4" type="box" pos="-1.482 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat5" type="box" pos="-1.44 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat6" type="box" pos="-1.398 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat7" type="box" pos="-1.356 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat8" type="box" pos="-1.314 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat9" type="box" pos="-1.272 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat10" type="box" pos="-1.23 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat11" type="box" pos="-1.188 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat12" type="box" pos="-1.146 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat13" type="box" pos="-1.104 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat14" type="box" pos="-1.062 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat15" type="box" pos="-1.02 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slat16" type="box" pos="-0.978 1.69 1.35" rgba=".75 .55 .36 1" size="0.015 0.018 1.35" contype="0" conaffinity="0" />
+    <geom name="slot_floor" type="box" pos="0 0.08 0.733" rgba=".33 .19 .106 1" size="0.15 0.15 0.013" friction=".24 .0003 .00001" solref=".004 1" />
+    <geom name="rim_star_0" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_0" group="3" />
+    <geom name="rim_star_1" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_1" group="3" />
+    <geom name="rim_star_2" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_2" group="3" />
+    <geom name="rim_star_3" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_3" group="3" />
+    <geom name="rim_star_4" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_4" group="3" />
+    <geom name="rim_star_5" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_5" group="3" />
+    <geom name="rim_star_6" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_6" group="3" />
+    <geom name="rim_star_7" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_7" group="3" />
+    <geom name="rim_star_8" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_8" group="3" />
+    <geom name="rim_star_9" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_9" group="3" />
+    <geom name="rim_star_10" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_10" group="3" />
+    <geom name="rim_star_11" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_11" group="3" />
+    <geom name="rim_star_12" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_12" group="3" />
+    <geom name="rim_star_13" type="mesh" pos="-0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_star_13" group="3" />
+    <geom name="tile_star" type="mesh" pos="-0.075 0.155 0.746" rgba=".87 .665 .415 1" contype="0" conaffinity="0" mesh="tile_star" />
+    <geom name="rim_triangle_0" type="mesh" pos="0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_triangle_0" group="3" />
+    <geom name="rim_triangle_1" type="mesh" pos="0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_triangle_1" group="3" />
+    <geom name="rim_triangle_2" type="mesh" pos="0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_triangle_2" group="3" />
+    <geom name="rim_triangle_3" type="mesh" pos="0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_triangle_3" group="3" />
+    <geom name="rim_triangle_4" type="mesh" pos="0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_triangle_4" group="3" />
+    <geom name="rim_triangle_5" type="mesh" pos="0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_triangle_5" group="3" />
+    <geom name="rim_triangle_6" type="mesh" pos="0.075 0.155 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_triangle_6" group="3" />
+    <geom name="tile_triangle" type="mesh" pos="0.075 0.155 0.746" rgba=".87 .665 .415 1" contype="0" conaffinity="0" mesh="tile_triangle" />
+    <geom name="rim_cross_0" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_0" group="3" />
+    <geom name="rim_cross_1" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_1" group="3" />
+    <geom name="rim_cross_2" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_2" group="3" />
+    <geom name="rim_cross_3" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_3" group="3" />
+    <geom name="rim_cross_4" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_4" group="3" />
+    <geom name="rim_cross_5" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_5" group="3" />
+    <geom name="rim_cross_6" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_6" group="3" />
+    <geom name="rim_cross_7" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_7" group="3" />
+    <geom name="rim_cross_8" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_8" group="3" />
+    <geom name="rim_cross_9" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_9" group="3" />
+    <geom name="rim_cross_10" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_10" group="3" />
+    <geom name="rim_cross_11" type="mesh" pos="-0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_cross_11" group="3" />
+    <geom name="tile_cross" type="mesh" pos="-0.075 0.005 0.746" rgba=".87 .665 .415 1" contype="0" conaffinity="0" mesh="tile_cross" />
+    <geom name="rim_hexagon_0" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_0" group="3" />
+    <geom name="rim_hexagon_1" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_1" group="3" />
+    <geom name="rim_hexagon_2" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_2" group="3" />
+    <geom name="rim_hexagon_3" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_3" group="3" />
+    <geom name="rim_hexagon_4" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_4" group="3" />
+    <geom name="rim_hexagon_5" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_5" group="3" />
+    <geom name="rim_hexagon_6" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_6" group="3" />
+    <geom name="rim_hexagon_7" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_7" group="3" />
+    <geom name="rim_hexagon_8" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_8" group="3" />
+    <geom name="rim_hexagon_9" type="mesh" pos="0.075 0.005 0.746" rgba="0 0 0 0" friction=".24 .0003 .00001" solref=".004 1" mesh="rim_hexagon_9" group="3" />
+    <geom name="tile_hexagon" type="mesh" pos="0.075 0.005 0.746" rgba=".87 .665 .415 1" contype="0" conaffinity="0" mesh="tile_hexagon" />
+  </worldbody>
+</mujoco>
