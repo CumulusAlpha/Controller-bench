@@ -1,6 +1,6 @@
 <!-- Modified from MuJoCo Menagerie for Controller-bench: local mesh paths, explicit hinge axes and equivalent position actuators, no unsupported material properties. -->
 <mujoco model="iiwa14">
-  <compiler angle="radian" meshdir="../../meshes/kuka_iiwa_14" autolimits="true"/>
+  <compiler angle="radian" meshdir="../../../meshes/kuka_iiwa_14" autolimits="true"/>
 
   <option integrator="implicitfast"/>
 

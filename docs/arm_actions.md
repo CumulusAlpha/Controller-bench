@@ -21,11 +21,11 @@ done
 | 文件 | 字段与坐标系 |
 | --- | --- |
 | `configs/arms/<arm>.yaml` | 机械臂 MJCF、基座、绕世界 Z 轴的偏航角、底座包围半径、末节、臂关节顺序及默认角度（弧度） |
-| `configs/robots/wuji2.yaml` | 独立手模型、根节点、手腕、手指关节、默认手型、共享的 `home_xy` 和各机械臂的 `arm_mounts` |
+| `configs/robots/wuji2.yaml`、`configs/robots/sharpa.yaml` | `left_mjcf`、`right_mjcf` 指向各侧模型。`left` 和 `right` 分别定义手根、手腕、关节、指尖与安装变换，两侧共享默认手型，左侧默认手腕目标取 `home_xy` 的 X 镜像 |
 
 每只手在自己的 YAML 里按机械臂 ID 记录安装变换。以 `kuka_iiwa_14_wuji2` 为例，
 加载器读取 `configs/arms/kuka_iiwa_14.yaml` 中的 `flange_body`，再取
-`configs/robots/wuji2.yaml` 中的 `arm_mounts.kuka_iiwa_14`。
+`configs/robots/wuji2.yaml` 中的 `right.arm_mounts.kuka_iiwa_14`。
 `pos` 是手根 `r_mount` 在末节局部坐标系中的位置（米），`quat_wxyz` 是手根在该坐标系中的单位四元数。
 新增组合只需在手配置的 `arm_mounts` 下加入对应的机械臂条目。组合 ID 仍为 `<arm>_<hand>`，
 无需为组合单独创建 YAML。单独使用 `wuji2` 时不会应用安装变换。
@@ -50,6 +50,39 @@ done
 新增机械臂时，在臂 MJCF 中使用显式局部铰链轴和 WXYZ 旋转，底座原点在安装面。
 校准该臂的默认关节角及对应安装旋转后，运行 `tests/test_arm_alignment.py` 的同类检查。
 Flexiv 的安装面来自仿真网格，真实适配器厚度需另行标定。
+
+## 选择左右手和双臂
+
+独立手和单臂按 `SceneSpec.hand_mode` 选择 `single_left` 或 `single_right`。
+例如 `SceneSpec(robot_id="ur5e_sharpa", hand_mode="single_left")` 使用 UR5e 和 Sharpa 左手。
+直接读取配置时可用 `load_robot_config("wuji2", side="left")`，省略侧别默认取右手。
+Wuji Hand 2.2 的左右手来自 wuji-description 的 hand2_2，挂载时可通过
+`WUJI2_MODEL_DIR` 覆盖模型目录。Sharpa Wave 来自 h2r-bench 的 set1-v0.5，
+移除了浮动腕座，各臂的安装变换按仿真模型的局部轴设置。
+
+同一组合 ID 可以用于三种模式，例如 `SceneSpec(robot_id="ur5e_sharpa", hand_mode="bimanual")`。
+直接读取时用 `load_robot_config("ur5e_sharpa", hand_mode="bimanual")`。旧数据中的 `dual_` 前缀仍可读取。
+
+每个型号的 `configs/arms/<arm>.yaml` 包含 `single_right`、`single_left`、`bimanual`。
+每侧用 `base_yaw_rad` 和 `default_qpos` 设置底座偏航和关节角。
+UR5e 双臂通过 YAML 锚点复用左右单臂姿态，底座相距 0.82 m。
+KUKA 和 Flexiv 在 `bimanual.left`、`bimanual.right` 中分别设置双臂初始姿态，底座相距 0.94 m。
+两侧肩肘连线近似竖直，前臂的 J5 轴沿安装坐标系 +Y 延伸。Flexiv 的腕部外壳有机械偏置。
+三种配置均以两腕和对应指尖关于安装坐标系 YZ 平面对称为准。
+
+`initial_robot_base_pose` 给出双臂安装坐标系。底座位于 `(±base_spacing_m/2, base_y_m, 0)`，左负右正。
+显式 `initial_robot_qpos` 覆盖完整初值。关节动作依次为左臂、左手、右臂、右手。
+
+独立手 `wuji2` 和 `sharpa` 分别为 20 维和 22 维。下表为组装后的关节动作维度。
+
+| 机械臂 ID | Wuji 单臂 | Wuji 双臂 | Sharpa 单臂 | Sharpa 双臂 |
+| --- | ---: | ---: | ---: | ---: |
+| `ur5e` | 26 | 52 | 28 | 56 |
+| `kuka_iiwa_14` | 27 | 54 | 29 | 58 |
+| `flexiv_rizon4` | 27 | 54 | 29 | 58 |
+
+双臂支持关节控制。在双臂任务的 `prepare` 命令中可用 `--arm flexiv_rizon4 --hand sharpa` 选择组合。
+底座布局由双臂配置管理。`--hand-xy` 用于单臂任务。
 
 ## 默认工作台与水平前臂
 

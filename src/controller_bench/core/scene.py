@@ -11,11 +11,13 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .registry import REPO_ROOT, load_robot_config
-from .types import BackgroundSpec, ObjectSpec, Pose6D, RobotConfig, SceneSpec
+from .types import BackgroundSpec, BimanualConfig, ObjectSpec, Pose6D, RobotConfig, SceneSpec
 
 
 def resolve_robot_mjcf(robot: RobotConfig) -> Path | None:
     """Resolve the first existing MJCF file from a robot config."""
+    if robot.bimanual:
+        return resolve_robot_mjcf(robot.bimanual.left)
     for candidate in robot.mjcf_candidates:
         p = Path(candidate)
         if not p.is_absolute():
@@ -112,11 +114,15 @@ def _build_fallback_hand_elements(
 
 def resolve_wuji2_right() -> Path:
     """Use the bundled Wuji 2.2 right hand unless a vendor hand2_2 root is specified."""
+    return _wuji_model("right", "assets/robots/mjcf/hand/wuji2/right.xml")
+
+
+def _wuji_model(side: str, bundled: str) -> Path:
     configured = os.environ.get("WUJI2_MODEL_DIR")
     if configured:
-        path = Path(configured).expanduser() / "body/mjcf/right.xml"
+        path = Path(configured).expanduser() / f"body/mjcf/{side}.xml"
     else:
-        path = REPO_ROOT / "assets/robots/mjcf/wuji2/right.xml"
+        path = REPO_ROOT / bundled
     if not path.is_file():
         raise FileNotFoundError(f"Missing {path}. Set WUJI2_MODEL_DIR to a hand2_2 directory")
     return path.resolve()
@@ -130,7 +136,8 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfi
         if mount is None:
             raise ValueError(f"Missing terminal link {robot.flange_body}")
         hand_path = (
-            resolve_wuji2_right() if robot.hand_id == "wuji2" else REPO_ROOT / robot.hand_mjcf
+            _wuji_model(robot.default_side, robot.hand_mjcf)
+            if robot.hand_id == "wuji2" else REPO_ROOT / robot.hand_mjcf
         )
         hand_root = robot.hand_root
         prefix = f"{robot.hand_id}:"
@@ -188,7 +195,7 @@ def _inline_hand_attachment(root: ET.Element, model_dir: Path, robot: RobotConfi
         # Wuji Bench source trees store the vendor mesh bundle separately.
         bundle = next((a for a in hand_path.parents if a.name == "assets"), None)
         if bundle is not None:
-            mesh_dir = bundle / "meshes/robots/wuji2/right"
+            mesh_dir = bundle / "meshes/robots/wuji2" / robot.default_side
     for child in hand.findall("asset/*"):
         if child.tag == "mesh" and "file" in child.attrib:
             child.set("file", str((mesh_dir / child.attrib["file"]).resolve()))
@@ -255,14 +262,52 @@ def _place_on_table(base: ET.Element, robot: RobotConfig, scene: SceneSpec) -> N
     base.set("quat", _fmt_vec(np.roll(yaw.as_quat(), 1)))
 
 
+def _bimanual_elements(
+    rig: BimanualConfig, base: ET.Element, contacts: ET.Element,
+) -> tuple[list[ET.Element], ET.Element, list[ET.Element], list[ET.Element]]:
+    assets, actuators = [], []
+    defaults = ET.Element("default")
+    for side, chain in (("left", rig.left), ("right", rig.right)):
+        exclusions = ET.Element("contact")
+        meshes, arm, drives, classes = _load_robot_elements(chain, None, contacts=exclusions)
+        arm.set("pos", _fmt_vec([*rig.base_xy(side), 0]))
+        yaw = Rotation.from_euler("z", chain.base_yaw_rad)
+        arm.set("quat", _fmt_vec(np.roll(yaw.as_quat(), 1)))
+        for body in arm.iter("body"):
+            body.set("gravcomp", "1")
+
+        # MJCF derives unnamed mesh IDs from filenames. Make them explicit before
+        # qualifying both declarations and references with the chain's namespace.
+        for asset in meshes:
+            if asset.tag == "mesh" and "name" not in asset.attrib:
+                asset.set("name", Path(asset.attrib["file"]).stem)
+        for element in [arm, exclusions, *meshes, *drives, *classes]:
+            for node in element.iter():
+                for key in ("name", "mesh", "material", "class", "childclass", "joint", "body1", "body2"):
+                    if key in node.attrib:
+                        node.set(key, f"{side}_{node.attrib[key]}")
+        assets.extend(meshes)
+        actuators.extend(drives)
+        contacts.extend(exclusions)
+        base.append(arm)
+        for group in classes:
+            defaults.extend(group)
+    return assets, base, actuators, [defaults]
+
+
 def _load_robot_elements(
     robot: RobotConfig,
-    hand_pose: Pose6D,
+    hand_pose: Pose6D | None,
     base_pose: Pose6D | None = None,
     *,
     contacts: ET.Element,
 ) -> tuple[list[ET.Element], ET.Element, list[ET.Element], list[ET.Element]]:
     """Extract assets, root body, defaults, and actuators from a real robot MJCF (e.g. Wuji Hand 2)."""
+    if robot.bimanual:
+        pose = base_pose or hand_pose
+        base = ET.Element("body", name=robot.base_body, pos=_fmt_vec(pose.pos), quat=_fmt_vec(pose.quat_wxyz))
+        return _bimanual_elements(robot.bimanual, base, contacts)
+
     mjcf_path = resolve_robot_mjcf(robot)
     if mjcf_path is None:
         if robot.arm_joint_names:
@@ -656,8 +701,8 @@ def compose_scene_mjcf(
     robot_config: RobotConfig | None = None,
 ) -> tuple[Path, RobotConfig]:
     """Compose a standalone MJCF file ready for `unisim.create_backend("motrix", ...)`."""
-    robot = robot_config or load_robot_config(scene_spec.robot_id)
-    if robot.arm_joint_names and (not robot.eef_body or scene_spec.hand_mode not in robot.supported_modes):
+    robot = robot_config or load_robot_config(scene_spec.robot_id, hand_mode=scene_spec.hand_mode)
+    if scene_spec.hand_mode not in robot.supported_modes or (robot.arm_joint_names and not robot.eef_body):
         raise ValueError(f"{robot.robot_id} requires an end-effector body and a supported hand mode")
     grav = gravity or [0.0, 0.0, -9.81]
 

@@ -1,5 +1,7 @@
 """Assembly and Cartesian home checks using measured Motrix state."""
 
+import shutil
+import xml.etree.ElementTree as ET
 from math import sqrt
 
 import pytest
@@ -17,6 +19,92 @@ from controller_bench.tasks.mug_flipping import MUG_X_RANGE, MUG_Y_RANGE, MugFli
 
 ARMS = ["ur5e", "kuka_iiwa_14", "flexiv_rizon4"]
 PALM_DOWN = [0, 0, sqrt(0.5), -sqrt(0.5)]
+
+
+@pytest.mark.parametrize("hand, count", [("wuji2", 20), ("sharpa", 22)])
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_hand_side_selects_palm_and_actuators(hand, count, side, tmp_path):
+    cfg = load_robot_config(hand, side=side)
+    assert cfg.mjcf_candidates == [f"assets/robots/mjcf/hand/{hand}/{side}.xml"]
+    for robot_id in [hand, *(f"{arm}_{hand}" for arm in ARMS)]:
+        scene = SceneSpec(robot_id=robot_id, hand_mode=f"single_{side}")
+        path, robot = compose_scene_mjcf(scene, tmp_path / "robot.xml")
+        xml = ET.parse(path)
+        assert robot.default_side == side
+        assert robot.num_actuated_joints == count + len(robot.arm_joint_names)
+        names = robot.joint_names or robot.arm_joint_names + robot.hand_joint_names
+        assert [act.get("joint") for act in xml.findall("actuator/*")] == names
+        bodies = {body.get("name") for body in xml.findall(".//body")}
+        assert set(robot.fingertip_bodies.values()) <= bodies
+        assert robot.eef_body in bodies
+
+
+@pytest.mark.parametrize("arm", ARMS)
+@pytest.mark.parametrize("hand", ["wuji2", "sharpa"])
+def test_bimanual_home_mirrors_wrists_and_fingertips(arm, hand):
+    scene = SceneSpec(robot_id=f"{arm}_{hand}", hand_mode="bimanual")
+    sim = UniLabSimWrapper(scene)
+    try:
+        state = sim.reset()
+        rig = sim.robot_config.bimanual
+        wrists = sim.backend.bind_body_pose([f"left_{rig.left.eef_body}", f"right_{rig.right.eef_body}"])
+        left, right = wrists.pose_view().pos_w[0].tolist()
+        assert left == pytest.approx([-right[0], right[1], right[2]], abs=1e-5)
+        for finger in rig.left.fingertip_bodies:
+            x, y, z = state.fingertip_poses[f"right_{finger}"].pos
+            assert state.fingertip_poses[f"left_{finger}"].pos == pytest.approx([-x, y, z], abs=1e-5)
+        if arm in ("kuka_iiwa_14", "flexiv_rizon4"):
+            for side in ("left", "right"):
+                links = sim.backend.bind_body_pose([f"{side}_link{i}" for i in (2, 4, 5)])
+                poses = links.pose_view()
+                shoulder, elbow, _ = poses.pos_w[0].tolist()
+                assert elbow[:2] == pytest.approx(shoulder[:2], abs=0.006)
+                # The local J5 axis follows the forearm even when the wrist housing is offset.
+                w, x, y, z = poses.quat_w[0, 2].tolist()
+                assert 2 * (y * z - w * x) == pytest.approx(1, abs=1e-6)
+    finally:
+        sim.close()
+
+
+@pytest.mark.parametrize("arm", ARMS)
+@pytest.mark.parametrize("hand, fingers", [("wuji2", 20), ("sharpa", 22)])
+def test_bimanual_layout_controls_motrix_reset(arm, hand, fingers, tmp_path):
+    width = (6 if arm == "ur5e" else 7) + fingers
+    shutil.copytree(REPO_ROOT / "configs/arms", tmp_path / "arms")
+    robots = tmp_path / "robots"
+    robots.mkdir()
+    shutil.copy(REPO_ROOT / f"configs/robots/{hand}.yaml", robots)
+    path = tmp_path / f"arms/{arm}.yaml"
+    config = yaml.safe_load(path.read_text())
+    layout = config["bimanual"]
+    layout["base_spacing_m"] = 0.90
+    layout["left"]["default_qpos"][0] = -0.12
+    layout["right"]["default_qpos"][0] = 0.24
+    path.write_text(yaml.safe_dump(config))
+    cfg = load_robot_config(f"{arm}_{hand}", robots, hand_mode="bimanual")
+    scene = SceneSpec(robot_id=cfg.robot_id, hand_mode="bimanual", initial_robot_base_pose=Pose6D(pos=[0, 0, 0.76]))
+    sim = UniLabSimWrapper(scene, robot_config=cfg)
+    try:
+        state = sim.reset()
+        assert len(state.fingertip_poses) == 10
+        assert sim.actuator_joint_names == cfg.joint_names
+        assert len(state.robot_qpos) == width * 2
+        assert state.robot_qpos[::width] == pytest.approx([-0.12, 0.24], abs=1e-5)
+        bases = sim.backend.bind_body_pose(["left_base", "right_base"]).pose_view().pos_w[0]
+        for xyz, x in zip(bases, [-0.45, 0.45], strict=True):
+            assert xyz.tolist() == pytest.approx([x, layout["base_y_m"], 0.76])
+        # At home both palms face the table. Rotating either flange by 180°
+        # about the hand axis would reverse the direction of finger flexion.
+        targets = list(state.robot_qpos)
+        for i, name in enumerate(sim.actuator_joint_names):
+            if name.endswith(("index_finger_pip", "index_PIP")):
+                targets[i] = 0.7
+        for _ in range(40):
+            flexed = sim.step(targets)
+        for finger in ("left_index", "right_index"):
+            assert flexed.fingertip_poses[finger].pos[2] < state.fingertip_poses[finger].pos[2] - 0.005
+    finally:
+        sim.close()
 
 
 def test_hand_owns_arm_mounts(tmp_path):

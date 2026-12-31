@@ -61,6 +61,8 @@ class UniLabSimWrapper:
 
         self.actuator_joint_names = list(self.backend.get_actuator_joint_names())
         self.num_actuators = int(self.backend.num_actuators)
+        if self.robot_config.bimanual and self.actuator_joint_names != self.robot_config.joint_names:
+            raise ValueError("Dual arm actuator order must match the left and right chain configurations")
         self.ctrl_low, self.ctrl_high = self._resolve_ctrl_limits()
         self._arm_ik: ArmKinematics | None = None
         self._reset_complete = False
@@ -206,10 +208,10 @@ class UniLabSimWrapper:
         qvel = np.tile(self._default_qvel[None, :], (self.num_envs, 1))
 
         init_q = robot_qpos if robot_qpos is not None else (self.robot_config.default_qpos or None)
-        if self._arm_indices and init_q is not None:
+        if (self._arm_indices or self.robot_config.bimanual) and init_q is not None:
             if len(init_q) != self.num_actuators or not np.isfinite(init_q).all():
                 raise ValueError("Arm reset requires one finite position per actuator")
-            if robot_qpos is None:
+            if robot_qpos is None and self._arm_indices:
                 names = self.robot_config.arm_joint_names + self.robot_config.hand_joint_names
                 defaults = dict(zip(names, init_q, strict=True))
                 init_q = [defaults[name] for name in self.actuator_joint_names]
@@ -242,14 +244,14 @@ class UniLabSimWrapper:
         """Advance physics by `substeps` using position targets (respecting active actuator faults)."""
         targets = np.asarray(joint_targets, dtype=np.float32).reshape(-1)
         if targets.shape[0] != self.num_actuators:
-            if self._arm_indices:
+            if self._arm_indices or self.robot_config.bimanual:
                 raise ValueError("Arm controls require one position per actuator")
             padded = np.zeros(self.num_actuators, dtype=np.float32)
             n = min(targets.shape[0], self.num_actuators)
             padded[:n] = targets[:n]
             targets = padded
 
-        if self._arm_indices and not np.isfinite(targets).all():
+        if (self._arm_indices or self.robot_config.bimanual) and not np.isfinite(targets).all():
             raise ValueError("Nonfinite arm or hand controls")
         # Apply actuator gain degradation (Track 3C fault model) by attenuating delta from current qpos
         if not np.allclose(self._gain_scale, 1.0):

@@ -1,9 +1,26 @@
 display_name: KUKA iiwa 14
-mjcf: assets/robots/mjcf/kuka_iiwa_14/iiwa14.xml
+mjcf: assets/robots/mjcf/arm/kuka_iiwa_14/iiwa14.xml
 base_body: base
 base_radius_m: 0.151
-base_yaw_rad: 1.5707963267948966
 flange_body: link7
 joint_names: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
-# J2 - J4 = pi/2 keeps the forearm horizontal. J6 is straight.
-default_qpos: [0, 0.45, 0, -1.1207963267948966, 0, 0, 0]
+
+# Radians in joint_names order. Base yaw is relative to the mounting frame.
+single_right:
+  base_yaw_rad: 1.5707963267948966
+  default_qpos: [0, 0.45, 0, -1.1207963267948966, 0, 0, 0]
+# Both elbow chains lie in the sagittal plane at home.
+single_left:
+  base_yaw_rad: 1.5707963267948966
+  default_qpos: [0, 0.45, 0, -1.1207963267948966, 0, 0, 0]
+
+# Vertical upper arms and horizontal forearms. J5 and J7 share the left wrist half-turn.
+bimanual:
+  base_spacing_m: 0.94
+  base_y_m: -0.24
+  left:
+    base_yaw_rad: 0
+    default_qpos: [-1.5707963268, 0, 0, 1.5707963268, 0.2, 0, 2.9415926536]
+  right:
+    base_yaw_rad: 3.141592653589793
+    default_qpos: [-1.5707963268, 0, 0, -1.5707963268, -0.2, 0, 0.2]

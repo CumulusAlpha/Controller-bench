@@ -1,8 +1,22 @@
 display_name: UR5e
-mjcf: assets/robots/mjcf/ur5e/ur5e.xml
+mjcf: assets/robots/mjcf/arm/ur5e/ur5e.xml
 base_body: base
 base_radius_m: 0.076
-base_yaw_rad: 1.5707963267948966
 flange_body: wrist_3_link
 joint_names: [shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3]
-default_qpos: [0, -1.57, 1.57, 0, 1.5707963267948966, 0]
+
+# Radians in joint_names order. Base yaw is relative to the mounting frame.
+single_right: &right
+  base_yaw_rad: 1.5707963267948966
+  default_qpos: [0, -1.57, 1.57, 0, 1.5707963267948966, 0]
+# Rotate the left base by pi and use the opposite elbow branch to mirror the right links.
+single_left: &left
+  base_yaw_rad: -1.5707963267948966
+  default_qpos: [0, -1.571592653589793, -1.57, 3.141592653589793, -1.5707963267948966, 0]
+
+# Base offsets in metres. Override either side here to use a different paired posture.
+bimanual:
+  base_spacing_m: 0.82
+  base_y_m: -0.32
+  left: *left
+  right: *right

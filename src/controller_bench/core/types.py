@@ -159,6 +159,32 @@ class HandMount(Pose6D):
         return values
 
 
+class HandSideConfig(BaseModel):
+    model_name: str
+    base_body: str
+    eef_body: str
+    arm_mounts: dict[str, HandMount]
+    fingertip_bodies: dict[str, str]
+    joint_names: list[str]
+
+
+class HandConfig(BaseModel):
+    robot_id: str
+    display_name: str
+    default_side: Literal["left", "right"] = "right"
+    left_mjcf: str
+    right_mjcf: str
+    left: HandSideConfig
+    right: HandSideConfig
+    home_xy: tuple[FiniteFloat, FiniteFloat]
+    default_qpos: list[FiniteFloat]
+
+
+class ArmPosture(BaseModel):
+    base_yaw_rad: FiniteFloat
+    default_qpos: list[FiniteFloat]
+
+
 class RobotConfig(BaseModel):
     """Resolved standalone hand or arm and hand assembly."""
 
@@ -192,6 +218,20 @@ class RobotConfig(BaseModel):
     fingertip_bodies: dict[str, str] = Field(default_factory=dict)
     default_qpos: list[float] = Field(default_factory=list)
     notes: str = ""
+    bimanual: BimanualConfig | None = None
+
+
+class BimanualConfig(BaseModel):
+    """Two mounted chains. Their origins are symmetric about the rig's Y axis."""
+
+    base_spacing_m: FiniteFloat = Field(gt=0)
+    base_y_m: FiniteFloat
+    left: RobotConfig
+    right: RobotConfig
+
+    def base_xy(self, side: Literal["left", "right"]) -> tuple[float, float]:
+        sign = -1 if side == "left" else 1
+        return sign * self.base_spacing_m / 2, self.base_y_m
 
 
 class SceneSpec(BaseModel):

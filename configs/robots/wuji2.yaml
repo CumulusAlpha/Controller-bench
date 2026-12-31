@@ -1,73 +1,91 @@
 robot_id: wuji2
-model_name: wujihand2_2-right
-# Mounted wrist target in world metres. Z follows from the arm home and table height.
-home_xy: [-0.13700045, 0.52083672]
-# Pose of r_mount in the corresponding arm's flange_body frame (metres, quaternion WXYZ).
-arm_mounts:
-  ur5e:
-    pos: [0, 0.1, 0]
-    quat_wxyz: [0.7071067812, 0.7071067812, 0, 0]
-  kuka_iiwa_14:
-    pos: [0, 0, 0.045]
-    quat_wxyz: [0, 0.7071067812, 0.7071067812, 0]
-  flexiv_rizon4:
-    pos: [0, 0, 0.081]
-    quat_wxyz: [0, 0.7071067812, -0.7071067812, 0]
-display_name: Wuji Hand 2.2 (right)
-status: active
+display_name: Wuji Hand 2.2
 default_side: right
-supported_modes:
-- single_right
-base_body: r_mount
-eef_body: r_wrist
-mjcf_candidates:
-  - assets/robots/mjcf/wuji2/right.xml
-num_actuated_joints: 20
-joint_names:
-- r_thumb_cmc_flex
-- r_thumb_cmc_abd
-- r_thumb_mcp
-- r_thumb_ip
-- r_index_finger_mcp_flex
-- r_index_finger_mcp_abd
-- r_index_finger_pip
-- r_index_finger_dip
-- r_middle_finger_mcp_flex
-- r_middle_finger_mcp_abd
-- r_middle_finger_pip
-- r_middle_finger_dip
-- r_ring_finger_mcp_flex
-- r_ring_finger_mcp_abd
-- r_ring_finger_pip
-- r_ring_finger_dip
-- r_pinky_mcp_flex
-- r_pinky_mcp_abd
-- r_pinky_pip
-- r_pinky_dip
-fingertip_bodies:
-  thumb: r_thumb_tip_sensor_frame
-  index: r_index_finger_tip_sensor_frame
-  middle: r_middle_finger_tip_sensor_frame
-  ring: r_ring_finger_tip_sensor_frame
-  pinky: r_pinky_tip_sensor_frame
-default_qpos:
-- 0.5
-- -0.3
-- 0.3
-- 0.3
-- 0.3
-- 0
-- 0.3
-- 0.3
-- 0.3
-- 0
-- 0.3
-- 0.3
-- 0.3
-- 0
-- 0.3
-- 0.3
-- 0.3
-- 0
-- 0.3
-- 0.3
+left_mjcf: assets/robots/mjcf/hand/wuji2/left.xml
+right_mjcf: assets/robots/mjcf/hand/wuji2/right.xml
+home_xy: [-0.13700045, 0.52083672]
+default_qpos: [0.5, -0.3, 0.3, 0.3, 0.3, 0, 0.3, 0.3, 0.3, 0, 0.3, 0.3, 0.3, 0, 0.3, 0.3, 0.3, 0, 0.3, 0.3]
+
+left:
+  model_name: wujihand2_2-left
+  base_body: l_mount
+  eef_body: l_wrist
+  arm_mounts:
+    ur5e:
+      pos: [0, 0.1, 0]
+      quat_wxyz: [0, 0, -0.7071067812, 0.7071067812]
+    kuka_iiwa_14:
+      pos: [0, 0, 0.045]
+      quat_wxyz: [0, 0.7071067812, -0.7071067812, 0]
+    flexiv_rizon4:
+      pos: [0, 0, 0.081]
+      quat_wxyz: [0, -0.7071067812, -0.7071067812, 0]
+  fingertip_bodies:
+    thumb: l_thumb_tip_sensor_frame
+    index: l_index_finger_tip_sensor_frame
+    middle: l_middle_finger_tip_sensor_frame
+    ring: l_ring_finger_tip_sensor_frame
+    pinky: l_pinky_tip_sensor_frame
+  joint_names:
+    - l_thumb_cmc_flex
+    - l_thumb_cmc_abd
+    - l_thumb_mcp
+    - l_thumb_ip
+    - l_index_finger_mcp_flex
+    - l_index_finger_mcp_abd
+    - l_index_finger_pip
+    - l_index_finger_dip
+    - l_middle_finger_mcp_flex
+    - l_middle_finger_mcp_abd
+    - l_middle_finger_pip
+    - l_middle_finger_dip
+    - l_ring_finger_mcp_flex
+    - l_ring_finger_mcp_abd
+    - l_ring_finger_pip
+    - l_ring_finger_dip
+    - l_pinky_mcp_flex
+    - l_pinky_mcp_abd
+    - l_pinky_pip
+    - l_pinky_dip
+
+right:
+  model_name: wujihand2_2-right
+  base_body: r_mount
+  eef_body: r_wrist
+  arm_mounts:
+    ur5e:
+      pos: [0, 0.1, 0]
+      quat_wxyz: [0.7071067812, 0.7071067812, 0, 0]
+    kuka_iiwa_14:
+      pos: [0, 0, 0.045]
+      quat_wxyz: [0, 0.7071067812, 0.7071067812, 0]
+    flexiv_rizon4:
+      pos: [0, 0, 0.081]
+      quat_wxyz: [0, 0.7071067812, -0.7071067812, 0]
+  fingertip_bodies:
+    thumb: r_thumb_tip_sensor_frame
+    index: r_index_finger_tip_sensor_frame
+    middle: r_middle_finger_tip_sensor_frame
+    ring: r_ring_finger_tip_sensor_frame
+    pinky: r_pinky_tip_sensor_frame
+  joint_names:
+    - r_thumb_cmc_flex
+    - r_thumb_cmc_abd
+    - r_thumb_mcp
+    - r_thumb_ip
+    - r_index_finger_mcp_flex
+    - r_index_finger_mcp_abd
+    - r_index_finger_pip
+    - r_index_finger_dip
+    - r_middle_finger_mcp_flex
+    - r_middle_finger_mcp_abd
+    - r_middle_finger_pip
+    - r_middle_finger_dip
+    - r_ring_finger_mcp_flex
+    - r_ring_finger_mcp_abd
+    - r_ring_finger_pip
+    - r_ring_finger_dip
+    - r_pinky_mcp_flex
+    - r_pinky_mcp_abd
+    - r_pinky_pip
+    - r_pinky_dip

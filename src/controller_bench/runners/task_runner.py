@@ -50,21 +50,26 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
                 raise ValueError(f"Undeclared evaluation goal skill for task {task_id!r}")
             if arm is not None or hand is not None or hand_xy is not None:
                 scene = episode.scene
-                original = load_robot_config(scene.robot_id)
+                original = load_robot_config(scene.robot_id, hand_mode=scene.hand_mode)
                 if not original.arm_id or any(g.target_robot_qpos is not None for g in episode.goals):
                     raise ValueError("Arm selection requires a mounted arm task with Cartesian goals")
-                config = load_robot_config(f"{arm or original.arm_id}_{hand or original.hand_id}")
-                xy = hand_xy if hand_xy is not None else config.home_xy
-                if not config.mount or scene.hand_mode not in config.supported_modes:
+                config = load_robot_config(f"{arm or original.arm_id}_{hand or original.hand_id}", hand_mode=scene.hand_mode)
+                if scene.hand_mode not in config.supported_modes:
                     raise ValueError("Incompatible arm and hand configuration")
-                if xy is None or len(xy) != 2 or not all(map(isfinite, xy)):
-                    raise ValueError("Expected a finite wrist XY target")
                 # Always start a selected assembly at its calibrated posture.
                 scene.robot_id = config.robot_id
                 scene.initial_robot_qpos = None
-                scene.initial_robot_base_pose = None
-                scene.arm_home_xy = xy
-                episode.episode_id += f"_{config.robot_id}_{xy[0]}_{xy[1]}"
+                episode.episode_id += f"_{config.robot_id}"
+                if config.bimanual:
+                    if hand_xy is not None:
+                        raise ValueError("Dual arm placement uses the rig base pose and spacing")
+                else:
+                    xy = hand_xy if hand_xy is not None else config.home_xy
+                    if not config.mount or xy is None or len(xy) != 2 or not all(map(isfinite, xy)):
+                        raise ValueError("Expected a mounted arm with a finite wrist XY target")
+                    scene.initial_robot_base_pose = None
+                    scene.arm_home_xy = xy
+                    episode.episode_id += f"_{xy[0]}_{xy[1]}"
             seen.add(episode.episode_id)
             episode.metadata.update(task_id=task_id, seed=current)
             SceneManager().configure(episode)

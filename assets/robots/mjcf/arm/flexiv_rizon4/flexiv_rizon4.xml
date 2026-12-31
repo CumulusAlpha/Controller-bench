@@ -1,6 +1,6 @@
 <!-- Modified from MuJoCo Menagerie for Controller-bench: local mesh paths, explicit actuator limits, no unsupported material properties. -->
 <mujoco model="A02L-M4">
-  <compiler angle="radian" meshdir="../../meshes/flexiv_rizon4" autolimits="true"/>
+  <compiler angle="radian" meshdir="../../../meshes/flexiv_rizon4" autolimits="true"/>
 
   <option integrator="implicitfast"/>
 

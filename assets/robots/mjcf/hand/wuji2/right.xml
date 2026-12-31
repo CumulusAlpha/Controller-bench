@@ -1,5 +1,5 @@
 <mujoco model="wujihand2_2-right">
-  <compiler angle="radian" meshdir="../../meshes/wuji2/right/" />
+  <compiler angle="radian" meshdir="../../../meshes/wuji2/right/" />
   <option impratio="10" integrator="implicitfast" cone="elliptic" />
   <default>
     <joint armature="3.904132489344e-05" damping="0.0" />
