@@ -97,3 +97,10 @@ fi
 - 至少运行相应的任务测试和一次 Motrix 冒烟检查。现有共享回归入口为 `python -m pytest tests/test_task_plugin.py tests/test_task_runtime.py tests/test_evaluation_manager.py`。涉及臂手动作时加跑 `tests/test_arm_manager.py` 和 `tests/test_arm_sim.py`。
 
 实现细节可查阅[任务管理器架构](docs/task_managers.md)、[数据类型](src/controller_bench/core/types.py)和[评分实现](src/controller_bench/runtime/evaluation.py)。
+
+
+<!-- cbench-from-image -->
+## 图片任务开发
+
+在这个项目里，用户只发送灵巧操作任务图、初末态示意或带箭头的任务题卡时，默认请求实现该任务。使用 $cbench-from-image，若技能列表未显示它，直接读取 `.agents/skills/cbench-from-image/SKILL.md`。在当前机器的当前项目开发，不自动 SSH。先判断是新增任务还是修改现有任务。只向用户确认尚未确定的 eval 判据，其余细节按项目惯例处理。CheckSuccess 默认由物体自行运动，区分引导演示和真实判分。用户有明确要求时以用户为准，普通图片问答和无关截图不启动开发。
+<!-- /cbench-from-image -->
