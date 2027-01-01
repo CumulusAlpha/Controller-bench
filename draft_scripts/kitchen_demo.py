@@ -22,6 +22,7 @@ class KitchenAgent(BaseAgent):
     def plan_goals(self, prompt, initial_state, available_skills):
         (skill,) = available_skills
         key = {
+            "bottle_scanning": "bottle",
             "pot_transport": "pot",
         }[skill]
         return [

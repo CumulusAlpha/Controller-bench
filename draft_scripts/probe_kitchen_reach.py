@@ -18,7 +18,7 @@ from controller_bench.tasks.kitchen import arm_colliders
 from controller_bench.tasks.kitchen_policy import move
 from controller_bench.tasks.shape_placement_policy import point
 
-TASKS = ("pot_transport",)
+TASKS = ("pot_transport", "bottle_scanning")
 SIDES = ("left", "right")
 LIMIT = 0.050
 
@@ -30,6 +30,9 @@ def targets(ep):
         offsets = np.array([[-0.17, 0, 0.098], [0.17, 0, 0.098]])
         yield "双侧锅柄", pos["pot"] + offsets
         yield "落锅区", offsets + [0, 0.158, 0]
+    elif ep.skill == "bottle_scanning":
+        yield "瓶颈与扫码枪", np.array([pos["bottle"] + [0, 0, 0.17], pos["scanner"] + [0, 0, 0.11]])
+        yield "扫码区", np.array([[-0.12, 0.07, 0.20], [0.12, 0.07, 0.16]])
 
 
 def probe(name, out, seed):

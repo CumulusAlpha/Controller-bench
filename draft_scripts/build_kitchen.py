@@ -40,6 +40,27 @@ def save(name, mesh):
     mesh.export(OUT / (name + ".stl"))
 
 
+def bottle_label():
+    """Wrap the paper and print around the 32 mm barrel, preserving their frontal projection."""
+
+    def strip(left, right, half_height, inner, outer, corner=0):
+        # Each ring is a vertical cross section through the thin sheet.
+        rings = []
+        for y in np.linspace(left, right, int(np.ceil((right - left) / 0.5)) + 1):
+            inset = max(0, corner - min(y - left, right - y))
+            z = half_height - corner + np.sqrt(corner**2 - inset**2)
+            back, front = np.sqrt(np.array([inner, outer]) ** 2 - y**2)
+            rings.append([(back, y, -z), (front, y, -z), (front, y, z), (back, y, z)])
+        return loft(rings)
+
+    save("label", strip(-24, 24, 29, 31.94, 32.16, corner=2))
+    bars = []
+    for i, width in enumerate([1, 2, 1, 3, 1, 1, 2, 2, 1, 3, 2, 1, 1, 3, 2, 1]):
+        y = (i - 7.5) * 2.55
+        bars.append(strip(y - width * 0.32, y + width * 0.32, 24, 32.12, 32.28))
+    save("barcode", trimesh.util.concatenate(bars))
+
+
 def surfaces():
     save(
         "wood",
@@ -57,12 +78,71 @@ def surfaces():
             ]
         ),
     )
+    save(
+        "reader",
+        along_x(
+            [
+                (-61, 111, 24, 14),
+                (-57, 111, 29, 19),
+                (-35, 112, 29, 20),
+                (3, 113, 25, 19),
+                (30, 112, 22, 17),
+                (43, 110, 19, 13),
+                (49, 110, 11, 8),
+                (50, 110, 5, 3),
+            ]
+        ),
+    )
+    save(
+        "rubber",
+        along_x(
+            [
+                (-20, 9, 15, 6),
+                (-16, 9, 17, 9),
+                (-5, 9, 18, 9),
+                (14, 10, 18, 9),
+                (29, 12, 16, 8),
+                (32, 12, 11, 4),
+            ]
+        ),
+    )
+    save(
+        "bottle",
+        trimesh.creation.revolve(
+            np.array(
+                [
+                    (0, 0),
+                    (27, 0),
+                    (31, 2),
+                    (32, 6),
+                    (32, 18),
+                    (31, 21),
+                    (32, 24),
+                    # Keep the upper groove clear of the label (64–122 mm).
+                    (32, 124),
+                    (31, 128),
+                    (32, 132),
+                    (32, 135),
+                    (30, 142),
+                    (26, 148),
+                    (17, 155),
+                    (14, 159),
+                    (14, 171),
+                    (0, 171),
+                ]
+            )
+            * 0.001,
+            sections=72,
+        ),
+    )
+    bottle_label()
 
 
 def preview():
     # Preview the loose utensils without loading a robot or a rendering backend.
     from controller_bench.core.scene import build_object_element
     from controller_bench.core.taxonomy import TrackId
+    from controller_bench.tasks.bottle_scanning import BottleScanningTask
     from controller_bench.tasks.pot_transport import PotTransportTask
 
     root = ET.Element("mujoco", model="utensils")
@@ -70,7 +150,7 @@ def preview():
     assets = ET.SubElement(root, "asset")
     world = ET.SubElement(root, "worldbody")
     ET.SubElement(world, "geom", type="plane", size="1 1 .01")
-    for task, y in ((PotTransportTask(), -0.16),):
+    for task, y in ((PotTransportTask(), -0.16), (BottleScanningTask(), 0.32)):
         for obj in task.build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene.objects:
             obj.initial_pose.pos[1] += y
             nodes, body = build_object_element(obj)

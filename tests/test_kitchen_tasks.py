@@ -5,15 +5,18 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import trimesh
 
+from controller_bench.core.registry import REPO_ROOT
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import EpisodeSpec, FullSimState, Pose6D
 from controller_bench.runtime.evaluation import EvaluationManager
+from controller_bench.tasks.bottle_scanning import BottleScanningTask
 from controller_bench.tasks.kitchen import rotation
 from controller_bench.tasks.pot_transport import PotTransportTask
 from draft_scripts.probe_kitchen_reach import probe
 
-TASKS = (PotTransportTask,)
+TASKS = (PotTransportTask, BottleScanningTask)
 TRACK = TrackId.TRACK5_FUNCTIONAL
 
 
@@ -112,3 +115,39 @@ def test_carry_history_and_hold(fault):
     c.update(left=False, right=False, supported=True)
     assert not step(25)["success"]
     assert step()["success"] == (fault is None)
+
+
+def test_bottle_label_follows_barrel_without_extra_collisions():
+    ep = BottleScanningTask().build_episode(TRACK, seed=7)
+    p = ep.prompt.functional_checker_params
+    parts = {g.name: g for g in ep.scene.objects[0].parts}
+    assert 0 < parts["pet"].rgba[3] < 0.5
+    assert parts["cap"].rgba[3] == 1
+    for name in ("label", "barcode"):
+        g = parts[name]
+        assert g.rgba[3] == 1
+        assert g.shape == "mesh" and not (g.contype or g.conaffinity or g.mass_fraction)
+        assert g.pose.pos == [0, 0, p["label"][2]]
+        mesh = trimesh.load_mesh(REPO_ROOT / g.mesh_path)
+        assert mesh.is_volume
+        # The whole sheet, including its edges, must stay within 0.3 mm of the barrel.
+        assert all(abs(hypot(x, y) - p["bottle_radius"]) < 0.0003 for x, y, _ in mesh.vertices)
+        if name == "label":
+            assert mesh.extents[1] > 2 * p["half_width_m"]
+            assert mesh.extents[2] > 2 * p["half_height_m"]
+
+
+def test_scan_needs_front_hit_and_uninterrupted_hold():
+    f, c, step = fixture(BottleScanningTask)
+    c.update(left=True, right=True)
+    b, s = f.object_poses["bottle"], f.object_poses["scanner"]
+    b.pos = [0, 0, 0.068]
+    s.pos = [0.2365, 0.021, 0.05]
+    assert not step(16)["success"]
+    s.pos[1] = 0
+    assert not step(15)["success"]
+    c["right"] = False
+    step()
+    c["right"] = True
+    assert not step(15)["success"]
+    assert step()["success"]

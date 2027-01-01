@@ -30,6 +30,17 @@ SHOTS = {
             ("supported", "桌面支撑", ""),
         ],
     ),
+    "bottle_scanning": (
+        "瓶身扫码",
+        [0, 0.065, 0.126, 0.85, -19, 124],
+        ["双手持物离桌，光轴命中条码", "距离 80–200 mm，夹角 ≤ 15°", "连续对准 0.30 秒"],
+        [
+            ("clearance_mm", "最低间隙", "mm"),
+            ("range_mm", "扫码距离", "mm"),
+            ("angle_deg", "入射角", "°"),
+            ("aligned", "命中且对准", ""),
+        ],
+    ),
 }
 
 
@@ -140,6 +151,38 @@ def load(out):
     return model
 
 
+def overlay(scene, data, report, f):
+    """The beam is a visual annotation reconstructed from the measured state."""
+
+    def cylinder(a, b, r, color):
+        g = scene.geoms[scene.ngeom]
+        mj.mjv_initGeom(
+            g,
+            mj.mjtGeom.mjGEOM_CYLINDER,
+            np.zeros(3),
+            np.zeros(3),
+            np.eye(3).flatten(),
+            np.array(color, dtype=np.float32),
+        )
+        mj.mjv_connector(g, mj.mjtGeom.mjGEOM_CYLINDER, r, np.array(a), np.array(b))
+        scene.ngeom += 1
+
+    p = report["params"]
+    m = f["metrics"]
+    if report["task_id"] == "bottle_scanning" and m.get("lifted"):
+        gun = data.body("scanner")
+        rot = gun.xmat.reshape(3, 3)
+        a = gun.xpos + rot @ p["lens"]
+        length = m["range_mm"] * 0.001 if m["aligned"] else 0.09
+        # The scoring plane is in front of the curved sticker. Draw the beam up to the paper.
+        label = data.model.geom("bottle_label")
+        if m["aligned"] and label.type[0] == mj.mjtGeom.mjGEOM_MESH:
+            hit = mj.mj_rayMesh(data.model, data, label.id, a, -rot[:, 0])
+            if hit > 0:
+                length = hit
+        cylinder(a, a - rot[:, 0] * length, 0.0016, [1, 0.04, 0.015, 0.85])
+
+
 def render(out, preview=False, robot=False):
     report = json.loads((out / "result.json").read_text())
     trace = json.loads((out / "trace.json").read_text())
@@ -163,6 +206,7 @@ def render(out, preview=False, robot=False):
         def view(f, pose):
             cam.lookat[:], cam.distance, cam.elevation, cam.azimuth = pose[:3], *pose[3:]
             renderer.update_scene(data, camera=cam, scene_option=opt)
+            overlay(renderer.scene, data, report, f)
             rgb = renderer.render().copy()
             return rgb
 

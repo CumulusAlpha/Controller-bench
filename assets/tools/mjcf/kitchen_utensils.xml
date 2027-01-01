@@ -3,6 +3,11 @@
   <asset>
     <mesh name="pot_left_handle" file="wood.stl" />
     <mesh name="pot_right_handle" file="wood.stl" />
+    <mesh name="bottle_pet" file="bottle.stl" />
+    <mesh name="bottle_label" file="label.stl" />
+    <mesh name="bottle_barcode" file="barcode.stl" />
+    <mesh name="scanner_foot" file="rubber.stl" />
+    <mesh name="scanner_head" file="reader.stl" />
   </asset>
   <worldbody>
     <geom type="plane" size="1 1 .01" />
@@ -79,6 +84,27 @@
       <geom name="pot_right" type="box" pos="0.170000 0.000000 0.098000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.019090909090909085" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.060000 0.012000 0.012000" />
       <geom name="pot_right_handle" type="mesh" pos="0.170000 0.000000 0.098000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.090000 0.140000 0.190000 1.000000" contype="0" conaffinity="0" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" mesh="pot_right_handle" />
       <geom name="pot_right_neck" type="box" pos="0.105000 0.000000 0.098000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.006363636363636362" rgba="0.560000 0.630000 0.690000 1.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.008000 0.011000 0.009000" />
+    </body>
+    <body name="bottle" pos="-0.195000 0.338238 0.000200" quat="1.000000 0.000000 0.000000 0.000000">
+      <freejoint name="bottle_freejoint" />
+      <geom name="bottle_base" type="cylinder" pos="0.000000 0.000000 0.066000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.07539682539682538" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.032000 0.066000" />
+      <geom name="bottle_pet" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.350000 0.810000 0.920000 0.220000" contype="0" conaffinity="0" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" mesh="bottle_pet" />
+      <geom name="bottle_shoulder" type="cylinder" pos="0.000000 0.000000 0.141000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.006031746031746031" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.026000 0.010000" />
+      <geom name="bottle_grip" type="cylinder" pos="0.000000 0.000000 0.162000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.00753968253968254" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.014000 0.015000" />
+      <geom name="bottle_cap" type="cylinder" pos="0.000000 0.000000 0.179000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.006031746031746031" rgba="0.015000 0.480000 0.490000 1.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.017000 0.009000" />
+      <geom name="bottle_label" type="mesh" pos="0.000000 0.000000 0.093000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.970000 0.960000 0.910000 1.000000" contype="0" conaffinity="0" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" mesh="bottle_label" />
+      <geom name="bottle_barcode" type="mesh" pos="0.000000 0.000000 0.093000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.025000 0.032000 0.040000 1.000000" contype="0" conaffinity="0" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" mesh="bottle_barcode" />
+    </body>
+    <body name="scanner" pos="0.195000 0.436508 0.000200" quat="1.000000 0.000000 0.000000 0.000000">
+      <freejoint name="scanner_freejoint" />
+      <geom name="scanner_base" type="box" pos="0.006000 0.000000 0.008000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.021913043478260872" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.025000 0.017000 0.008000" />
+      <geom name="scanner_foot" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.090000 0.140000 0.190000 1.000000" contype="0" conaffinity="0" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" mesh="scanner_foot" />
+      <geom name="scanner_handle" type="capsule" pos="0.002000 0.000000 0.056500" quat="0.994029 0.000000 -0.109117 0.000000" mass="0.03195652173913044" rgba="0.090000 0.140000 0.190000 1.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.016000 0.041488" />
+      <geom name="scanner_trigger" type="capsule" pos="-0.024000 0.000000 0.079500" quat="0.983486 0.000000 -0.180987 0.000000" mass="0.0036521739130434784" rgba="0.990000 0.450000 0.075000 1.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.007000 0.011236" />
+      <geom name="scanner_grip" type="box" pos="-0.006000 0.000000 0.110000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.04565217391304348" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.053000 0.025000 0.018000" />
+      <geom name="scanner_head" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.090000 0.140000 0.190000 1.000000" contype="0" conaffinity="0" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" mesh="scanner_head" />
+      <geom name="scanner_lens" type="box" pos="-0.061000 0.000000 0.111000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0018260869565217392" rgba="1.000000 0.110000 0.090000 1.000000" contype="1" conaffinity="1" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.002000 0.022000 0.011000" />
+      <geom name="scanner_led" type="box" pos="0.019000 0.000000 0.132000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.015000 0.480000 0.490000 1.000000" contype="0" conaffinity="0" friction="1.200000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.007000 0.010000 0.001000" />
     </body>
   </worldbody>
 </mujoco>
