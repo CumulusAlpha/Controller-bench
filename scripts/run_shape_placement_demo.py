@@ -12,9 +12,8 @@ from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import GoalSpec, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
-
-from controller_bench.tasks.shape_placement import ShapePlacementTask
-from controller_bench.tasks.shape_placement_policy import ScriptPolicy
+from tracks.track5_functional.tasks.shape_placement import ShapePlacementTask
+from tracks.track5_functional.tasks.shape_placement.policy import ScriptPolicy
 
 
 class SorterAgent(BaseAgent):

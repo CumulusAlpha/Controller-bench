@@ -10,8 +10,8 @@ from controller_bench.core.taxonomy import (
     ObsModality,
 )
 from controller_bench.core.types import ActionCmd, DualBase
-from controller_bench.tasks.kitchen import BASE_Z
-from controller_bench.tasks.shape_placement_policy import point
+from tracks.track5_functional.kitchen import BASE_Z
+from tracks.track5_functional.ur5e import point
 
 OPEN = np.array([1.0, -0.3, 0.3, 0.3] + [0, 0, 0, 0] * 4)
 CLOSED = np.array([1.25, -0.28, 0.68, 0.65] + [0.32, 0, 1.85, 1.36] * 4)

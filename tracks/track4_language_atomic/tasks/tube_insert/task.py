@@ -1,4 +1,4 @@
-"""Track 5: stand a horizontal capped 50 ml tube in the requested large opening."""
+"""Track 4: stand a horizontal capped 50 ml tube in the requested large opening."""
 
 import xml.etree.ElementTree as ET
 from math import acos, atan, cos, hypot, isfinite, pi, radians
@@ -185,7 +185,8 @@ class TubeSupport(CapabilityManager):
 @register_task
 class TubeInsertTask(BaseTask):
     task_id = "tube_insert"
-    tracks = (TrackId.TRACK5_FUNCTIONAL,)
+    tracks = (TrackId.TRACK4_LANGUAGE_ATOMIC,)
+    functional_checker_id = "tube_in_requested_slot"
     available_skills = ("tube_insert",)
     capabilities = (TubeSupport,)
 
@@ -236,7 +237,7 @@ class TubeInsertTask(BaseTask):
             metadata={"task_id": self.task_id, "seed": seed},
             prompt=PromptContext(
                 language_instruction=instruction,
-                functional_checker_id="tube_in_requested_slot",
+                functional_checker_id=self.functional_checker_id,
                 functional_checker_params=p,
             ),
         )

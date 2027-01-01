@@ -1,6 +1,6 @@
 """Mug flipping geometry, transition history and Motrix workspace checks."""
 
-from math import cos, pi, radians, sin, sqrt
+from math import cos, pi, radians, sin
 
 import numpy as np
 import pytest
@@ -14,14 +14,16 @@ from controller_bench.core.types import ActionCmd, FullSimState, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
 from controller_bench.runtime.evaluation import EvaluationManager
-from controller_bench.tasks.mug_flipping import (
+from draft_scripts.run_mug_flipping_demo import record
+from tracks.track4_language_atomic.tasks.mug_flipping.policy import FINGERS, waypoints
+from tracks.track4_language_atomic.tasks.mug_flipping.task import (
     MUG_X_RANGE,
     MUG_Y_RANGE,
     MugFlippingTask,
     mug_upright,
 )
 
-TRACK = TrackId.TRACK5_FUNCTIONAL
+TRACK = TrackId.TRACK4_LANGUAGE_ATOMIC
 
 
 def build(seed=7):
@@ -174,7 +176,6 @@ requires_arm = pytest.mark.skipif(
 
 def _run_flip(runtime, task, second_push):
     """Replay arm commands from the configured home pose for one test location."""
-    height2, travel2, push_steps, lift_steps = second_push
     ev = runtime.evaluation_manager
     s = runtime.scene_manager.initial_state
     config = runtime.env.sim.robot_config
@@ -185,31 +186,15 @@ def _run_flip(runtime, task, second_push):
     )
     x, y, _ = s.object_poses["mug"].pos
     q = np.array(s.robot_qpos)
-    # Palm normal is local +Y. Curl the fingers without pointing the wrist down.
-    palm_down = [0, 0, sqrt(0.5), -sqrt(0.5)]
-    fingers = [0.25, -0.4, 0.25, 0.25] + [1.25, 0, 0.35, 0.25] * 4
 
     def check_palm(state):
         rotation = Rotation.from_quat(np.roll(state.hand_pose.quat_wxyz, -1))
         assert rotation.as_matrix()[2, 1] < -cos(radians(2))
 
     check_palm(s)
-    for dy, height, steps in [
-        (-0.19, 0.24, 50),
-        (-0.19, 0.174, 22),
-        (-0.19, 0.174, 12),
-        (-0.015, 0.174, 15),
-        (0, 0.174 + 0.105, 14),
-        (0, 0.174 + 0.105, 37),
-        (-0.13, 0.23, 23),
-        (-0.13, height2, 14),
-        (-0.13, height2, 10),
-        (travel2, height2, push_steps),
-        (travel2 + 0.045, height2 + 0.105, lift_steps),
-    ]:
-        wrist = Pose6D(pos=[x, y + dy, height], quat_wxyz=palm_down)
+    for wrist, steps in waypoints(x, y, second_push):
         arm = runtime.env.sim.solve_arm_ik(wrist, s.robot_qpos)
-        target = np.r_[arm, fingers]
+        target = np.r_[arm, FINGERS]
         # Ease into the first approach from the default shoulder and elbow angles.
         fractions = np.linspace(0, 1, steps + 1)[1:]
         if s.step_index == 0:
@@ -250,6 +235,13 @@ def test_mug_spawn_region_below_home_thumb():
             for y in MUG_Y_RANGE:
                 assert np.linalg.norm([x, y] - thumb_xy) < radius
                 assert (x - wrist_xy[0]) * (thumb_xy[0] - wrist_xy[0]) > 0
+
+
+@requires_arm
+def test_motrix_eef_policy(tmp_path):
+    row = record(tmp_path, seed=7)
+    assert row["success"] and row["score_0_100"] == 100
+    assert row["metrics"]["started_inverted"] and not row["missing_signals"]
 
 
 @requires_arm

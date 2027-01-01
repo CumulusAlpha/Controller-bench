@@ -14,10 +14,13 @@ from controller_bench.core.types import ActionCmd, FullSimState, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
 from controller_bench.runtime.evaluation import EvaluationManager
-from controller_bench.tasks.tube_insert import TubeInsertTask, tube_in_requested_slot
 from scripts.run_tube_insert_demo import record, release_pose
+from tracks.track4_language_atomic.tasks.tube_insert.task import (
+    TubeInsertTask,
+    tube_in_requested_slot,
+)
 
-TRACK = TrackId.TRACK5_FUNCTIONAL
+TRACK = TrackId.TRACK4_LANGUAGE_ATOMIC
 
 
 @pytest.fixture

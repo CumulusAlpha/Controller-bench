@@ -248,7 +248,7 @@ def build():
 
     from controller_bench.core.scene import build_object_element
     from controller_bench.core.types import Pose6D
-    from controller_bench.tasks.tube_insert import _tube
+    from tracks.track4_language_atomic.tasks.tube_insert.task import _tube
 
     spec = _tube(Random(0))
     spec.initial_pose = Pose6D(pos=[0, 0, 0])

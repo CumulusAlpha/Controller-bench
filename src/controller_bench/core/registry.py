@@ -207,7 +207,7 @@ def load_sim_config(sim_name: str = "unilab_motrix", config_dir: Path | None = N
 
 
 def register_functional_checker(name: str) -> Callable[[Callable[..., bool]], Callable[..., bool]]:
-    """Decorator reserved for Track 5/6 functional success checkers."""
+    """Register a physical success predicate for a task plugin."""
 
     def _wrap(fn: Callable[..., bool]) -> Callable[..., bool]:
         GLOBAL_REGISTRY.register("functional_checkers", name, fn)

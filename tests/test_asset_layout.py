@@ -14,8 +14,8 @@ from controller_bench.core.scene import (
 )
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import SceneSpec
-from controller_bench.tasks.hammer_nail import HammerNailTask
-from controller_bench.tasks.shape_placement import ShapePlacementTask
+from tracks.track4_language_atomic.tasks.hammer_nail import HammerNailTask
+from tracks.track5_functional.tasks.shape_placement import ShapePlacementTask
 
 ASSETS = REPO_ROOT / "assets"
 
@@ -82,7 +82,7 @@ def test_robot_uses_local_meshes(robot_id, tmp_path, monkeypatch):
     "assets/tools_and_scenes/hammer_nail/",
 ])
 def test_saved_hammer_paths_still_resolve(prefix):
-    scene = HammerNailTask().build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene
+    scene = HammerNailTask().build_episode(TrackId.TRACK4_LANGUAGE_ATOMIC, seed=7).scene
     for obj in scene.objects:
         assets, _ = build_object_element(obj)
         assert assets

@@ -28,7 +28,7 @@ class BaseTaskEnv:
       - `build_objects(object_specs)` for multi-object & tool-use scenes
       - `build_robot(robot_config)` for multi-hand embodiments (Wuji Hand 2 / Allegro / LEAP / Sharpa)
       - `get_prompt_context()` for Track 4 language instructions & Track 6 demonstration videos
-      - `check_functional_success(state, episode)` for Track 5/6 functional success predicates
+      - `check_functional_success(state, episode)` for task-specific physical predicates
     """
 
     def __init__(
@@ -230,11 +230,7 @@ class BaseTaskEnv:
         return self.episode.prompt
 
     def check_functional_success(self, state: FullSimState) -> bool:
-        """Reserved functional success predicate for Track 5 & Track 6.
-
-        Tracks 1-3 use geometric `check_goal_reached`; Tracks 5-6 look up a registered
-        functional checker via `episode.prompt.functional_checker_id` or override this method.
-        """
+        """Evaluate the registered task checker, falling back to geometric goals."""
         assert self.episode is not None
         checker_id = self.episode.prompt.functional_checker_id
         if checker_id:

@@ -34,7 +34,7 @@ def save_layout(path: Path, task: str, base: DualBase):
 
 
 def get_scene(task, module, seed):
-    builtin = f"controller_bench.tasks.{task}"
+    builtin = f"tracks.track5_functional.tasks.{task}"
     if module or find_spec(builtin):
         import_module(module or builtin)
         scene = get_task(task).build_episode(TrackId.TRACK5_FUNCTIONAL, seed=seed).scene

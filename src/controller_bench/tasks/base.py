@@ -32,6 +32,8 @@ class BaseTask(ABC):
     task_id: str
     tracks: tuple[TrackId, ...]
     available_skills: tuple[str, ...]
+    # Track 4 plugins opt in to a registered checker in place of the default pose test.
+    functional_checker_id: str | None = None
     capabilities: tuple[type[CapabilityManager], ...] = ()
 
     def reset(self, *, seed: int) -> None:
@@ -65,14 +67,13 @@ class BaseTask(ABC):
                 rot_error_rad=rot,
                 goal_reached=pos <= goal.pos_tol_m and rot <= goal.rot_tol_rad,
             )
-        if episode.track != TrackId.TRACK4_LANGUAGE_ATOMIC:
+        if episode.prompt.functional_checker_id is not None:
             signals["functional_success"] = env.check_functional_success(state)
         return signals
 
     def run_reward(self, evaluation: EvaluationManager, episode: EpisodeSpec, control_dt: float) -> None:
         """Register one terminal predicate, failure checks and telemetry after each reset."""
-        atomic = episode.track == TrackId.TRACK4_LANGUAGE_ATOMIC
-        signal = "goal_reached" if atomic else "functional_success"
+        signal = "functional_success" if episode.prompt.functional_checker_id else "goal_reached"
         # The first valid sample already counts as one held control step.
         hold_s = (episode.goals[-1].hold_steps - 1) * control_dt
         evaluation.check(lambda s: s[signal], hold_s=hold_s)

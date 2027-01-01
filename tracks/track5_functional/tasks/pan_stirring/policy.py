@@ -2,8 +2,9 @@ from math import cos, pi, sin
 
 import numpy as np
 
-from controller_bench.tasks.kitchen_policy import KitchenPolicy
-from controller_bench.tasks.pan_stirring import PAN_GRIP, TURNER_GRIP
+from tracks.track5_functional.kitchen_policy import KitchenPolicy
+
+from .task import PAN_GRIP, TURNER_GRIP
 
 
 class ScriptPolicy(KitchenPolicy):

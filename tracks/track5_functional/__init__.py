@@ -1,1 +1,1 @@
-"""Track 5 — Functional Manipulation."""
+"""Track 5 — Dual-arm manipulation."""

@@ -135,6 +135,13 @@ class SeatBlockTask(BaseTask):
                 "Move the orange block fully into the U-shaped slot and let it settle."
             )
         ep = _block_episode(self, track, seed, prompt)
+        ep.scene = SceneSpec(
+            robot_id="ur5e_wuji2",
+            hand_mode="bimanual",
+            initial_robot_base_pose=Pose6D(),
+            objects=ep.scene.objects,
+            background=ep.scene.background,
+        )
         x, y, _ = ep.goals[0].target_object_pose.pos
         ep.scene.background.static_props = [
             {

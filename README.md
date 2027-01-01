@@ -18,7 +18,7 @@ Controller-bench/
 ├── src/controller_bench/
 │   ├── core/                # Taxonomy, schemas, MJCF scene composer, UniLabSimWrapper, BaseTaskEnv
 │   ├── adapters/            # Anti-leakage ObsFilter, GoalFormatter, In-process & Unix Socket S0 API, Agent API
-│   ├── tasks/               # Track 4–6 task plugins and registry
+│   ├── tasks/               # Shared task API, registry and sampling
 │   ├── runtime/             # Manager lifecycle, Agent plans, filtered S0 execution and online checks
 │   ├── runners/             # Track 1–3 S0Runner and Track 4–6 task preparation and evaluation
 │   ├── metrics/             # Stratified aggregators (Skill, Split, Chain K, Robustness AUC) & Markdown reports
@@ -27,8 +27,8 @@ Controller-bench/
 │   ├── track1_atomic/                  # [Active] prepare_dataset.py + eval.py
 │   ├── track2_compositional/           # [Active] prepare_dataset.py + eval.py
 │   ├── track3_interactive_robustness/  # [Active] prepare_dataset.py + eval.py
-│   ├── track4_language_atomic/         # [Plugin] Language-conditioned atomic goals
-│   ├── track5_functional/              # [Plugin] Language-conditioned functional checks
+│   ├── track4_language_atomic/         # Single-arm language tasks and policies
+│   ├── track5_functional/              # Dual-arm language tasks and policies
 │   └── track6_video_conditioned/       # [Plugin] Video prompts with shared functional checks
 ├── baselines/               # Example out-of-process Unix socket S0 worker
 └── tests/                   # Contract, anti-leakage, IPC, and UniLab[Motrix] integration tests
@@ -54,20 +54,28 @@ Controller-bench/
 
 ---
 
-## Functional tasks
+## Task directory
 
-Use the task ID as the last component of the module name for both `prepare` and `eval`. For example, load `hammer_nail` with `--task-module controller_bench.tasks.hammer_nail`. See [arm and hand configuration](docs/arm_actions.md) for robot selection and wrist alignment.
+[Track 4](tracks/track4_language_atomic/) uses one arm. [Track 5](tracks/track5_functional/) uses two.
+[Track 6](tracks/track6_video_conditioned/) reuses task plugins with video prompts.
+Each task directory contains `task.py`, `policy.py` and a README describing the checker and script limitations.
+The framework in `src/controller_bench/tasks/` only provides shared APIs.
+
+After updating an existing editable checkout, run `uv pip install --no-deps -e .` once so the CLI can import `tracks`.
+Pass the same package to `prepare` and `eval`, for example `--task-module tracks.track4_language_atomic.tasks.mug_flipping`.
+Regenerate datasets for tasks moved from Track 5 to Track 4. The track ID is stored in each episode.
 
 | Task ID | Track | Success condition | Verification |
 | --- | --- | --- | --- |
-| [`hammer_nail`](src/controller_bench/tasks/hammer_nail.py) | 5, 6 | Drive the nail into the block with the mallet, then lift the mallet clear. | [Strike and withdrawal tests](tests/test_hammer_nail.py) on the wooden table. |
-| [`mug_flipping`](src/controller_bench/tasks/mug_flipping.py) | 5 | Turn an inverted mug upright and keep it stable on its base for 15 consecutive samples. | [Motrix tests](tests/test_mug_flipping.py) replay arm commands at selected starting positions. |
-| [`mug_hanging`](docs/mug_hanging.md) | 5 | Hang the mug by its handle on one peg and release it for a stable half second. | [Release diagnostic](scripts/run_mug_hanging_demo.py) starts scoring with the peg already through the handle. |
-| [`pot_transport`](docs/kitchen_tasks.md) | 5 | Carry a level pot by both handles and set it down in the target circle. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
-| [`bottle_scanning`](docs/kitchen_tasks.md) | 5 | Hold the bottle and reader off the table and aim at the barcode. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
-| [`pan_stirring`](docs/kitchen_tasks.md) | 5 | Steady the pan and stir a full turn, moving at least two ingredients. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
-| [`water_filling`](docs/kitchen_tasks.md) | 5 | Turn the cross handle, fill the Wuji Bench glass to 150 ± 10 mL and shut off the water. | [Bimanual Motrix rollout](draft_scripts/run_water_filling_demo.py) |
-| [`tube_insert`](docs/tube_insert.md) | 5 | Insert the capped tube bottom first into the requested slot and keep it stable on the bottom plate for half a second. | [Release diagnostic](scripts/run_tube_insert_demo.py) starts scoring above the specified opening. |
+| [`mug_flipping`](tracks/track4_language_atomic/tasks/mug_flipping/) | 4 | Turn an inverted mug upright and keep it stable on its base for 15 consecutive samples. | [Motrix tests](tests/test_mug_flipping.py) replay arm commands at selected starting positions. |
+| [`hammer_nail`](tracks/track4_language_atomic/tasks/hammer_nail/) | 4, 6 | Drive the nail into the block with the mallet, then lift the mallet clear. | [Strike and withdrawal tests](tests/test_hammer_nail.py) on the wooden table. |
+| [`mug_hanging`](tracks/track4_language_atomic/tasks/mug_hanging/) | 4 | Hang the mug by its handle on one peg and release it for a stable half second. | [Release diagnostic](scripts/run_mug_hanging_demo.py) starts scoring with the peg already through the handle. |
+| [`tube_insert`](tracks/track4_language_atomic/tasks/tube_insert/) | 4 | Insert the capped tube bottom first into the requested slot and keep it stable on the bottom plate for half a second. | [Release diagnostic](scripts/run_tube_insert_demo.py) starts scoring above the specified opening. |
+| [`pot_transport`](tracks/track5_functional/tasks/pot_transport/) | 5 | Carry a level pot by both handles and set it down in the target circle. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
+| [`bottle_scanning`](tracks/track5_functional/tasks/bottle_scanning/) | 5 | Hold the bottle and reader off the table and aim at the barcode. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
+| [`pan_stirring`](tracks/track5_functional/tasks/pan_stirring/) | 5 | Steady the pan and stir a full turn, moving at least two ingredients. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
+| [`water_filling`](tracks/track5_functional/tasks/water_filling/) | 5 | Turn the cross handle, fill the Wuji Bench glass to 150 ± 10 mL and shut off the water. | [Bimanual Motrix rollout](draft_scripts/run_water_filling_demo.py) |
+| [`shape_placement`](tracks/track5_functional/tasks/shape_placement/) | 5 | Seat all four pieces in their matching slots and keep them stable together. | [Bimanual Motrix rollout](scripts/run_shape_placement_demo.py) |
 
 ---
 

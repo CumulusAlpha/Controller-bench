@@ -5,8 +5,8 @@
 
 ```bash
 for arm in ur5e kuka_iiwa_14 flexiv_rizon4; do
-  .venv/bin/cbench prepare track5 \
-    --task-module controller_bench.tasks.mug_flipping --task mug_flipping --seed 7 \
+  .venv/bin/cbench prepare track4 \
+    --task-module tracks.track4_language_atomic.tasks.mug_flipping --task mug_flipping --seed 7 \
     --arm "$arm" --hand wuji2 --hand-xy -0.137 0.521 --output-dir "runs/mug/$arm"
 done
 ```

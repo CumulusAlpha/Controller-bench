@@ -1,1 +1,1 @@
-"""Track 4 — Language-Conditioned Atomic Control."""
+"""Track 4 — Single-arm manipulation."""

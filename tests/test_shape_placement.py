@@ -5,6 +5,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
+
 from controller_bench.core.base_env import BaseTaskEnv
 from controller_bench.core.registry import REPO_ROOT, load_robot_config
 from controller_bench.core.taxonomy import TrackId
@@ -12,15 +14,13 @@ from controller_bench.core.types import ActionCmd, FullSimState, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
 from controller_bench.runtime.evaluation import EvaluationManager
-from scipy.spatial.transform import Rotation
-
-from controller_bench.tasks.shape_placement import (
+from scripts.run_shape_placement_demo import record
+from tracks.track5_functional.tasks.shape_placement.task import (
     TABLE_Z,
     ShapePlacementTask,
     _inside,
     shape_placement_seated,
 )
-from scripts.run_shape_placement_demo import record
 
 TRACK = TrackId.TRACK5_FUNCTIONAL
 

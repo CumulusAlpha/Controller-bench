@@ -14,9 +14,9 @@ from controller_bench.core.base_env import BaseTaskEnv
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import ActionCmd
 from controller_bench.runners.task_runner import TaskDatasetBuilder
-from controller_bench.tasks.kitchen import arm_colliders
-from controller_bench.tasks.kitchen_policy import move
-from controller_bench.tasks.shape_placement_policy import point
+from tracks.track5_functional.kitchen import arm_colliders
+from tracks.track5_functional.kitchen_policy import move
+from tracks.track5_functional.ur5e import point
 
 TASKS = ("pot_transport", "bottle_scanning", "pan_stirring", "water_filling")
 SIDES = ("left", "right")
@@ -34,7 +34,10 @@ def targets(ep):
         yield "瓶颈与扫码枪", np.array([pos["bottle"] + [0, 0, 0.17], pos["scanner"] + [0, 0, 0.11]])
         yield "扫码区", np.array([[-0.12, 0.07, 0.20], [0.12, 0.07, 0.16]])
     elif ep.skill == "pan_stirring":
-        from controller_bench.tasks.pan_stirring import PAN_GRIP, TURNER_GRIP
+        from tracks.track5_functional.tasks.pan_stirring.task import (
+            PAN_GRIP,
+            TURNER_GRIP,
+        )
 
         fixed = pos["pan"] + PAN_GRIP
         yield "锅柄与铲柄", np.array([fixed, pos["spatula"] + TURNER_GRIP])
@@ -47,7 +50,7 @@ def targets(ep):
 
 
 def probe(name, out, seed):
-    import_module("controller_bench.tasks." + name)
+    import_module("tracks.track5_functional.tasks." + name)
     out.mkdir(parents=True, exist_ok=True)
     builder = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL)
     path = builder.save_dataset(builder.build(task_id=name, seed=seed), out / "dataset.json")
@@ -97,7 +100,10 @@ def probe(name, out, seed):
             goal = []
             for s, side, xyz in zip((-1, 1), SIDES, target, strict=True):
                 if name == "water_filling":
-                    from controller_bench.tasks.water_filling import THUMB_UP, side_arm
+                    from tracks.track5_functional.tasks.water_filling.task import (
+                        THUMB_UP,
+                        side_arm,
+                    )
 
                     # Open fingers reach ~180 mm along +Y from the mount.
                     mount = xyz + [s * 0.034, -0.18, -0.008]

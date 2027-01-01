@@ -6,8 +6,8 @@
 
 | Track | Agent 输入 | Benchmark 如何判定成功 |
 | --- | --- | --- |
-| Track 4 · Language Atomic | 非空的 `language_instruction` | 恰好一个物体位姿目标。位置、旋转误差都在容差内，并连续满足 `hold_steps` |
-| Track 5 · Functional | 非空的 `language_instruction` | 已注册的功能判据根据仿真状态检查任务效果，可增加阶段分 |
+| Track 4 · 单臂 | 非空的 `language_instruction` | 单臂场景，每回合一个物体位姿目标。默认检查位姿误差和 `hold_steps`，可自定义接触、稳定性和动作历史判据 |
+| Track 5 · 双臂 | 非空的 `language_instruction` | 双臂场景使用 `hand_mode="bimanual"`，已注册的功能判据根据仿真状态检查任务效果，可增加阶段分 |
 | Track 6 · Video Conditioned | `demo_video_path` 和可选的 `demo_stage_annotations` | 与 Track 5 使用同一套功能评测接口。做配对评测时复用任务类、seed、场景、目标、判据、参数和预算，只切换公开提示 |
 
 开始写代码前，明确任务对象、初始状态和随机化范围、机器人配置、成功与失败的物理条件、容差、保持步数和回合预算。功能任务要能区分“接近目标”和“完成任务”。例如，物体入槽可以检查边界是否完全进入槽内、是否落在支撑面上，以及线速度和角速度是否低于阈值。确认初始状态未满足成功条件，并用与任务难度相称的正例验证条件可达。
@@ -30,11 +30,13 @@ eval    → TaskEvaluator → TaskRuntime
 
 ## 3. 实现任务插件
 
+单臂任务放在 [Track 4](tracks/track4_language_atomic/tasks/)，双臂任务放在 [Track 5](tracks/track5_functional/tasks/)。每个任务独立建包 `<task_id>/`，其中 `task.py` 定义场景和判据，`policy.py` 存放脚本策略，`README.md` 说明初态、评分和验证范围。`__init__.py` 导入任务类，使 `--task-module tracks.<赛道目录>.tasks.<task_id>` 能直接注册任务。共用道具和控制函数放在该赛道目录，`src/controller_bench/tasks/` 保留框架接口、注册和采样逻辑。Track 6 复用语言任务的实现。
+
 1. 将任务写成可导入的 Python 模块，用 `from controller_bench.tasks import BaseTask, register_task` 接入。用 `@register_task` 注册无参类，声明唯一的 `task_id`、非空的 `available_skills` 和支持的 `tracks`。Track 枚举分别为 `TrackId.TRACK4_LANGUAGE_ATOMIC`、`TrackId.TRACK5_FUNCTIONAL`、`TrackId.TRACK6_VIDEO_CONDITIONED`。使用 `--task-module` 显式加载模块，测试夹具放在 `tests/fixtures/`。
 2. 实现 `build_episode(self, track, *, seed=0, demo_video_path=None) -> EpisodeSpec`。用局部随机数生成器（例如 `Random(seed)`）采样，返回与请求一致的 track、可复现且唯一的 `episode_id`、来源、`SceneSpec`、`GoalSpec` 列表、`PromptContext` 和回合步数上限。构建器写入 `metadata.task_id` 和 `metadata.seed`。把回放和评分需要的配置存进 episode，`eval` 从 JSON 读取 episode 并新建任务实例。
 3. 用 `SceneSpec.objects` 定义任务物体、用 `SceneSpec.background` 定义背景和道具。物体的 `ObjectSpec.name` 要唯一，`GoalSpec.target_object_id` 和 `FullSimState.object_poses` 的键都用这个名字。长度用米，角度用弧度，`Pose6D` 四元数用 WXYZ，MJCF 盒子尺寸用半边长。验证模型和网格路径能在运行机器上解析。需要关节化道具或传感器时，先在实际后端确认场景加载和信号绑定。
 4. 填写评测侧的 `GoalSpec`。每个 goal 的 `skill` 都要在 `available_skills` 中，且所选 S0 能执行对应目标。几何目标和中间子目标提供 `target_object_pose`、容差、`hold_steps` 和 `max_steps`。Track 5/6 的最后一步可以使用手掌位姿或整机关节目标，仍需关联场景中的任务物体。自定义规划器提交的计划中，中间目标超时会结束执行，最后一步持续到任务终止或回合预算用完。
-5. Track 5/6 用 `from controller_bench.core.registry import register_functional_checker` 导入注册器，通过 `@register_functional_checker("唯一名称")` 注册 `(state: FullSimState, episode: EpisodeSpec) -> bool`。在 `prompt.functional_checker_id` 绑定名称，在 `prompt.functional_checker_params` 保存阈值和几何参数。配对任务用同一个场景构建函数，先按 seed 构建场景和判据，再按 Track 构建提示。Track 6 的视频路径需要在评测机上指向非空的实际文件。视频解码和理解由传给 `--agent` 的视频 Agent 完成，阶段标注只提供可公开的信息。
+5. Track 4 使用自定义物理判据时，在任务类声明 `functional_checker_id`，并将同名判据写入 episode。Track 5/6 必须有功能判据。用 `from controller_bench.core.registry import register_functional_checker` 导入注册器，通过 `@register_functional_checker("唯一名称")` 注册 `(state: FullSimState, episode: EpisodeSpec) -> bool`。在 `prompt.functional_checker_id` 绑定名称，在 `prompt.functional_checker_params` 保存阈值和几何参数。配对任务用同一个场景构建函数，先按 seed 构建场景和判据，再按 Track 构建提示。Track 6 的视频路径需要在评测机上指向非空的实际文件。视频解码和理解由传给 `--agent` 的视频 Agent 完成，阶段标注只提供可公开的信息。
 
 可直接查看测试模块中的 [`TipBlockTask` 和 `SeatBlockTask`](tests/fixtures/task_plugin.py)。前者展示 Track 4 的单目标定义，后者展示 Track 5/6 的配对构建、功能判据和阶段分。
 
@@ -45,7 +47,7 @@ eval    → TaskEvaluator → TaskRuntime
 
 ## 每项任务都要提供脚本策略
 
-新增任务时，同时交付对应的 `ScriptPolicy`、可直接运行的 `draft_scripts/run_<task>_demo.py` 和成功判据测试。参考 Wuji Bench 的 `thirdparty/wuji-bench/scripts/run_d01_1_demo.py`。同一物理任务的 Track 5/6 可复用策略。策略遵守 S0 的 reset、观测和动作协议，通过真实控制命令完成任务，不可改写状态、施加额外外力或读取私有判据。演示要能指定 seed、输出目录并保存评测结果。用同一套判据在 Motrix 上验证脚本正例和静置反例，记录可达范围及局限。入口示例见 `draft_scripts/run_hammer_nail_demo.py`。
+新增任务时，同时交付对应的 `ScriptPolicy`、可直接运行的 `draft_scripts/run_<task>_demo.py` 和成功判据测试。参考 Wuji Bench 的 `thirdparty/wuji-bench/scripts/run_d01_1_demo.py`。同一物理任务的语言和视频版本可复用策略。策略遵守 S0 的 reset、观测和动作协议，通过真实控制命令完成任务，不可改写状态、施加额外外力或读取私有判据。演示要能指定 seed、输出目录并保存评测结果。用同一套判据在 Motrix 上验证脚本正例和静置反例，记录可达范围及局限。入口示例见 `draft_scripts/run_hammer_nail_demo.py`。
 
 ## 4. 定义评分和观测
 
@@ -59,13 +61,13 @@ eval    → TaskEvaluator → TaskRuntime
 | 任务需求 | 配置和控制方式 |
 | --- | --- |
 | Wuji Hand 2.2 右手 | `SceneSpec(robot_id="wuji2", hand_mode="single_right")`，20 个手指关节 |
-| UR5e + Wuji Hand 2.2 右手 | `SceneSpec(robot_id="ur5e_wuji2", hand_mode="single_right")`。UR5e 与 Wuji2 资源分开存放，运行时装配。用 `WUJI2_MODEL_DIR` 指向 hand2_2，核对模型名 `wujihand2_2-right` 和实际关节名称，参阅 [锤钉任务](docs/hammer_nail.md) |
+| UR5e + Wuji Hand 2.2 右手 | `SceneSpec(robot_id="ur5e_wuji2", hand_mode="single_right")`。UR5e 与 Wuji2 资源分开存放，运行时装配。用 `WUJI2_MODEL_DIR` 指向 hand2_2，核对模型名 `wujihand2_2-right` 和实际关节名称，参阅 [锤钉任务](tracks/track4_language_atomic/tasks/hammer_nail/README.md) |
 
 使用 UR5e 时，可省略 `initial_robot_qpos` 采用配置默认值。显式设置时使用全部 26 个执行器的实际顺序。用 `initial_robot_base_pose` 调整底座，手掌位置由关节构型决定。S0 从 `episode_meta["action_schema"]` 读取动作名称、维度和顺序。关节模式为 26 维，末端模式为 29 维（世界坐标 XYZ + Rot6D + 20 个手指关节），末端动作在仿真执行侧转换为臂关节目标。Floating Wrist 和 Franka 目前属于扩展方向。详见[臂手动作协议](docs/arm_actions.md)。
 
 ## 6. 准备数据集并验证
 
-在仓库根目录运行。将插件安装到当前环境或放进 `PYTHONPATH`。验证 Track 5/6 配对时使用相同的任务和 seed，输出到不同目录。
+在仓库根目录运行。用 `uv pip install --no-deps -e .` 更新已有可编辑安装，或将仓库根目录和 `src/` 放进 `PYTHONPATH`。验证语言任务和视频任务配对时使用相同的任务和 seed，输出到不同目录。
 
 ```bash
 export PYTHONPATH="$PWD/tests${PYTHONPATH:+:$PYTHONPATH}"
@@ -92,11 +94,11 @@ fi
 
 交付前按任务实际能力验证以下内容，并在结果中记录任务 ID、track、seed、后端、控制器及报告路径。
 
-- 同 seed 场景和判据可重现，数据集能从 JSON 回放。配对的 Track 5/6 样本除 track、episode ID 和提示外，场景、目标、checker 参数和预算一致。
+- 同 seed 场景和判据可重现，数据集能从 JSON 回放。配对的语言和视频样本除 track、episode ID 和提示外，场景、目标、checker 参数和预算一致。
 - 初始状态不成功。正例能满足判据和保持要求，越界、掉落、未稳定或超时等适用反例能区分。必要信号缺失时报告 `missing_observation`。物理可达性和视频 Agent 结果只记录已跑过的验证。
 - 至少运行相应的任务测试和一次 Motrix 冒烟检查。现有共享回归入口为 `python -m pytest tests/test_task_plugin.py tests/test_task_runtime.py tests/test_evaluation_manager.py`。涉及臂手动作时加跑 `tests/test_arm_manager.py` 和 `tests/test_arm_sim.py`。
 
-实现细节可查阅[任务管理器架构](docs/task_managers.md)、[数据类型](src/controller_bench/core/types.py)和[评分实现](src/controller_bench/runtime/evaluation.py)。
+实现细节可查阅[任务管理器实现](src/controller_bench/runtime/managers.py)、[数据类型](src/controller_bench/core/types.py)和[评分实现](src/controller_bench/runtime/evaluation.py)。
 
 
 <!-- cbench-from-image -->

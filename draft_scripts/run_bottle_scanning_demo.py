@@ -2,8 +2,8 @@
 
 from kitchen_demo import main
 
-from controller_bench.tasks.bottle_scanning import BottleScanningTask
-from controller_bench.tasks.bottle_scanning_policy import ScriptPolicy
+from tracks.track5_functional.tasks.bottle_scanning import BottleScanningTask
+from tracks.track5_functional.tasks.bottle_scanning.policy import ScriptPolicy
 
 if __name__ == "__main__":
     main(BottleScanningTask.task_id, ScriptPolicy)

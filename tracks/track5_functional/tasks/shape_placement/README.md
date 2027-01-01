@@ -1,6 +1,6 @@
 # 双臂形状配对
 
-Track 5 功能任务 `shape_placement`。插件为 `controller_bench.tasks.shape_placement`。运行环境为 `motphys:~/Controller-bench`。
+Track 5 功能任务 `shape_placement`。插件为 `tracks.track5_functional.tasks.shape_placement`。运行环境为 `motphys:~/Controller-bench`。
 
 ## 任务指令
 
@@ -45,7 +45,7 @@ Track 5 功能任务 `shape_placement`。插件为 `controller_bench.tasks.shape
 在完整 Controller-bench 仓库根目录执行。生成视频使用 MuJoCo 离屏渲染、imageio 及 Noto Sans CJK 字体。传入 `--no-video` 可只运行评测。
 
 ```bash
-.venv/bin/cbench prepare track5 --task-module controller_bench.tasks.shape_placement \
+.venv/bin/cbench prepare track5 --task-module tracks.track5_functional.tasks.shape_placement \
   --task shape_placement --seed 7 --output-dir outputs/shape_placement_seed7
 .venv/bin/python scripts/run_shape_placement_demo.py --seed 7 --output-dir outputs/shape_placement_seed7
 .venv/bin/python scripts/run_shape_placement_demo.py --hand sharpa --seed 7 --output-dir outputs/shape_sharpa_seed7

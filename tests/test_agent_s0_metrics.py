@@ -51,7 +51,7 @@ def test_metrics_use_scored_denominators_and_missing_coverage():
     rows = [
         {
             "status": "ok",
-            "track": "track5_functional",
+            "track": "track4_language_atomic",
             "success": True,
             "score_0_100": 100,
             "total_tokens": 20,
@@ -134,7 +134,7 @@ def test_markdown_includes_agent_metrics_table():
 def test_cli_loads_in_process_controller_class():
     from controller_bench.runners.task_cli import _build_controller
 
-    controller = _build_controller("controller_bench.tasks.hammer_policy:ScriptPolicy", None)
+    controller = _build_controller("tracks.track4_language_atomic.tasks.hammer_nail.policy:ScriptPolicy", None)
     try:
         assert controller.manifest.name == "hammer_nail_script"
     finally:

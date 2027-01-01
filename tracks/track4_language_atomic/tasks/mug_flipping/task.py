@@ -16,7 +16,12 @@ from controller_bench.core.types import (
 )
 from controller_bench.tasks import BaseTask, LayoutManager, register_task
 from controller_bench.tasks.base import valid_pose
-from controller_bench.tasks.mug import HALF_HEIGHT, RADIUS, make_mug, mug_background
+from tracks.track4_language_atomic.mug import (
+    HALF_HEIGHT,
+    RADIUS,
+    make_mug,
+    mug_background,
+)
 
 # World XY in metres, centred below the home right thumb (−0.198, 0.585).
 MUG_X_RANGE = (-0.22, -0.18)
@@ -75,7 +80,8 @@ def mug_upright(state: FullSimState, episode: EpisodeSpec) -> bool:
 @register_task
 class MugFlippingTask(BaseTask):
     task_id = "mug_flipping"
-    tracks = (TrackId.TRACK5_FUNCTIONAL,)
+    tracks = (TrackId.TRACK4_LANGUAGE_ATOMIC,)
+    functional_checker_id = "mug_upright"
     available_skills = ("mug_flipping",)
 
     def build_episode(self, track: TrackId, *, seed=0, demo_video_path=None) -> EpisodeSpec:
@@ -109,7 +115,7 @@ class MugFlippingTask(BaseTask):
             goals=[goal],
             prompt=PromptContext(
                 language_instruction="Flip the upside-down mug upright and leave it standing on the table.",
-                functional_checker_id="mug_upright",
+                functional_checker_id=self.functional_checker_id,
                 functional_checker_params={
                     "half_height_m": HALF_HEIGHT,
                     "radius_m": RADIUS,

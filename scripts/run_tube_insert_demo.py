@@ -12,8 +12,8 @@ from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import GoalSpec, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
-from controller_bench.tasks.tube_insert import LENGTH, TubeInsertTask
-from controller_bench.tasks.tube_insert_policy import ScriptPolicy
+from tracks.track4_language_atomic.tasks.tube_insert.policy import ScriptPolicy
+from tracks.track4_language_atomic.tasks.tube_insert.task import LENGTH, TubeInsertTask
 
 
 def release_pose(ep):
@@ -46,7 +46,7 @@ def approach_frames(initial, release):
 
 def record(out, seed):
     out.mkdir(parents=True, exist_ok=True)
-    builder = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL)
+    builder = TaskDatasetBuilder(TrackId.TRACK4_LANGUAGE_ATOMIC)
     ep = builder.build(task_id=TubeInsertTask.task_id, seed=seed)[0]
     path = builder.save_dataset([ep], out / "dataset.json")
     ep = builder.load_dataset(path)[1][0]

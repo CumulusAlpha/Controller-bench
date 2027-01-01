@@ -15,7 +15,11 @@ from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import ActionCmd, BackgroundSpec, Pose6D, SceneSpec
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
-from controller_bench.tasks.mug_flipping import MUG_X_RANGE, MUG_Y_RANGE, MugFlippingTask
+from tracks.track4_language_atomic.tasks.mug_flipping.task import (
+    MUG_X_RANGE,
+    MUG_Y_RANGE,
+    MugFlippingTask,
+)
 
 ARMS = ["ur5e", "kuka_iiwa_14", "flexiv_rizon4"]
 PALM_DOWN = [0, 0, sqrt(0.5), -sqrt(0.5)]
@@ -148,8 +152,8 @@ def test_invalid_mount_rejected(tmp_path, bad_mount):
 
 @pytest.mark.parametrize("arm", ARMS)
 def test_interchangeable_arms_reach_mug_workspace(arm, tmp_path):
-    builder = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL)
-    args = dict(task_id=MugFlippingTask.task_id, seed=7)
+    builder = TaskDatasetBuilder(TrackId.TRACK4_LANGUAGE_ATOMIC)
+    args = {"task_id": MugFlippingTask.task_id, "seed": 7}
     reference = builder.build(**args)[0]
     episode = builder.build(**args, arm=arm, hand="wuji2")[0]
     path = builder.save_dataset([episode], tmp_path / "dataset.json")
@@ -220,7 +224,7 @@ def test_hand_target_translates_base_on_raised_table(arm):
 
 
 def test_invalid_wrist_target(tmp_path):
-    builder = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL)
+    builder = TaskDatasetBuilder(TrackId.TRACK4_LANGUAGE_ATOMIC)
     with pytest.raises(ValueError, match="finite"):
         builder.build(task_id=MugFlippingTask.task_id, hand_xy=(float("nan"), 0.5))
     ep = builder.build(task_id=MugFlippingTask.task_id, hand_xy=(0.55, 0.52))[0]
@@ -233,7 +237,7 @@ def test_invalid_wrist_target(tmp_path):
 
 
 def test_flexiv_housing_stays_above_wrist_during_descent():
-    episode = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL).build(
+    episode = TaskDatasetBuilder(TrackId.TRACK4_LANGUAGE_ATOMIC).build(
         task_id=MugFlippingTask.task_id, seed=7, arm="flexiv_rizon4",
     )[0]
     runtime = TaskRuntime(BaseTaskEnv(backend_type="motrix"))

@@ -16,7 +16,7 @@ from controller_bench.runners.task_cli import _build_controller
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime.runtime import TaskRuntime
 from controller_bench.tasks.base import valid_pose
-from controller_bench.tasks.hammer_nail import HammerNailTask
+from tracks.track4_language_atomic.tasks.hammer_nail import HammerNailTask
 
 
 class ObservedNailAgent(BaseAgent):
@@ -145,7 +145,7 @@ def main():
     )
     args = parser.parse_args()
     out = args.output_dir
-    builder = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL)
+    builder = TaskDatasetBuilder(TrackId.TRACK4_LANGUAGE_ATOMIC)
     episodes = builder.build(task_id=HammerNailTask.task_id, seed=args.seed)
     dataset = builder.save_dataset(episodes, out / "dataset.json")
     _, [episode] = builder.load_dataset(dataset)

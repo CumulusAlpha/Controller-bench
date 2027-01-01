@@ -2,8 +2,8 @@
 
 from kitchen_demo import main
 
-from controller_bench.tasks.water_filling import WaterFillingTask
-from controller_bench.tasks.water_filling_policy import ScriptPolicy
+from tracks.track5_functional.tasks.water_filling import WaterFillingTask
+from tracks.track5_functional.tasks.water_filling.policy import ScriptPolicy
 
 if __name__ == "__main__":
     main(WaterFillingTask.task_id, ScriptPolicy)

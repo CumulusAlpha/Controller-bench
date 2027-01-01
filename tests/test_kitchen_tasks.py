@@ -11,12 +11,16 @@ from controller_bench.core.registry import REPO_ROOT
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import EpisodeSpec, FullSimState, Pose6D
 from controller_bench.runtime.evaluation import EvaluationManager
-from controller_bench.tasks.bottle_scanning import BottleScanningTask
-from controller_bench.tasks.kitchen import rotation
-from controller_bench.tasks.pan_stirring import PanStirringTask
-from controller_bench.tasks.pot_transport import PotTransportTask
-from controller_bench.tasks.water_filling import CupWater, WaterFillingTask, flow
 from draft_scripts.probe_kitchen_reach import probe
+from tracks.track5_functional.kitchen import rotation
+from tracks.track5_functional.tasks.bottle_scanning import BottleScanningTask
+from tracks.track5_functional.tasks.pan_stirring import PanStirringTask
+from tracks.track5_functional.tasks.pot_transport import PotTransportTask
+from tracks.track5_functional.tasks.water_filling.task import (
+    CupWater,
+    WaterFillingTask,
+    flow,
+)
 
 TASKS = (PotTransportTask, BottleScanningTask, PanStirringTask, WaterFillingTask)
 TRACK = TrackId.TRACK5_FUNCTIONAL
@@ -284,8 +288,8 @@ def test_motrix_water_activation_and_reset():
 
     from controller_bench.core.base_env import BaseTaskEnv
     from controller_bench.runtime import TaskRuntime
-    from controller_bench.tasks.water_filling_policy import ScriptPolicy
     from draft_scripts.kitchen_demo import KitchenAgent
+    from tracks.track5_functional.tasks.water_filling.policy import ScriptPolicy
 
     ep = WaterFillingTask().build_episode(TRACK, seed=7)
     rt = TaskRuntime(BaseTaskEnv(backend_type="motrix"))

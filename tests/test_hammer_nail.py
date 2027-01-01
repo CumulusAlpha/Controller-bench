@@ -11,14 +11,17 @@ from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import FullSimState, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder, TaskEvaluator
 from controller_bench.runtime.evaluation import EvaluationManager
-from controller_bench.tasks.hammer_nail import HammerNailTask, nail_seated
-from controller_bench.tasks.hammer_policy import ScriptPolicy
+from tracks.track4_language_atomic.tasks.hammer_nail.policy import ScriptPolicy
+from tracks.track4_language_atomic.tasks.hammer_nail.task import (
+    HammerNailTask,
+    nail_seated,
+)
 
-T5 = TrackId.TRACK5_FUNCTIONAL
+T4 = TrackId.TRACK4_LANGUAGE_ATOMIC
 T6 = TrackId.TRACK6_VIDEO_CONDITIONED
 
 
-def build(track=T5, seed=7, video=None):
+def build(track=T4, seed=7, video=None):
     return TaskDatasetBuilder(track).build(task_id="hammer_nail", seed=seed, demo_video_path=video)[0]
 
 
@@ -33,7 +36,7 @@ def test_pair_and_round_trip(tmp_path):
     assert ep.prompt.functional_checker_id == other.prompt.functional_checker_id
     assert ep.max_episode_steps == other.max_episode_steps
     assert not other.prompt.language_instruction and not ep.prompt.demo_video_path
-    builder = TaskDatasetBuilder(T5)
+    builder = TaskDatasetBuilder(T4)
     assert builder.load_dataset(builder.save_dataset([ep], tmp_path / "dataset.json"))[1] == [ep]
 
 
@@ -131,7 +134,7 @@ def test_drop(rollout):
     reason="external arm MJCF",
 )
 def test_motrix_controls():
-    evaluator = TaskEvaluator(T5)
+    evaluator = TaskEvaluator(T4)
     ep = build()
 
     def run(controller, limit=None):
@@ -190,7 +193,7 @@ def test_free_fall_checks_strike_but_cannot_replace_withdrawal(offset):
     ep = build()
     x, y, z = ep.scene.objects[1].initial_pose.pos
     ep.scene.objects[0].initial_pose = Pose6D(pos=[x + 0.11 + offset, y, z + 0.145])
-    row = TaskEvaluator(T5).evaluate(
+    row = TaskEvaluator(T4).evaluate(
         [ep], HoldController(), agent=ObservedPoseAgent("nail"), max_steps=35
     )["episodes"][0]
     assert row["failure_reason"] == "timeout" and not row["success"]

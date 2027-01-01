@@ -2,8 +2,8 @@
 
 from kitchen_demo import main
 
-from controller_bench.tasks.pot_transport import PotTransportTask
-from controller_bench.tasks.pot_transport_policy import ScriptPolicy
+from tracks.track5_functional.tasks.pot_transport import PotTransportTask
+from tracks.track5_functional.tasks.pot_transport.policy import ScriptPolicy
 
 if __name__ == "__main__":
     main(PotTransportTask.task_id, ScriptPolicy)

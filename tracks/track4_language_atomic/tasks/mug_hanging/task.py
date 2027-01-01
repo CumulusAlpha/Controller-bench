@@ -19,7 +19,7 @@ from controller_bench.core.types import (
 from controller_bench.runtime.base import CapabilityManager
 from controller_bench.tasks import BaseTask, LayoutManager, register_task
 from controller_bench.tasks.base import valid_pose
-from controller_bench.tasks.mug import (
+from tracks.track4_language_atomic.mug import (
     GRIP_RADIUS,
     HALF_HEIGHT,
     HANDLE_RADIUS,
@@ -39,7 +39,12 @@ def _pegs():
     for geom in tree.findall("geom[@type='capsule']"):
         a, b = np.fromstring(geom.attrib["fromto"], sep=" ").reshape(2, 3) + origin
         pegs.append(
-            dict(name=geom.attrib["name"], root=a.tolist(), tip=b.tolist(), radius=float(geom.attrib["size"]))
+            {
+                "name": geom.attrib["name"],
+                "root": a.tolist(),
+                "tip": b.tolist(),
+                "radius": float(geom.attrib["size"]),
+            }
         )
     return pegs
 
@@ -73,14 +78,14 @@ def _measure(state: FullSimState, episode: EpisodeSpec):
     peg, depth = _threaded(np.array(pose.pos), rotation, p)
     # Conservative lower bound including the grip, independent of cup orientation.
     gap = pose.pos[2] - episode.scene.background.table_height - p["bounding_radius_m"]
-    return dict(
-        peg_index=peg,
-        insertion_m=depth,
-        clearance_m=gap,
-        speed_m_s=hypot(*v),
-        spin_rad_s=hypot(*w),
-        dropped=pose.pos[2] < episode.drop_height_m,
-    )
+    return {
+        "peg_index": peg,
+        "insertion_m": depth,
+        "clearance_m": gap,
+        "speed_m_s": hypot(*v),
+        "spin_rad_s": hypot(*w),
+        "dropped": pose.pos[2] < episode.drop_height_m,
+    }
 
 
 def _settled(m, p):
@@ -152,17 +157,18 @@ class MugContacts(CapabilityManager):
             return {}
         active = set(self.codes[hits])
         support = active - {-1, -2}
-        return dict(
-            support_index=int(next(iter(support))) if len(support) == 1 else 0,
-            robot_clear=-2 not in active,
-            other_support_clear=-1 not in active,
-        )
+        return {
+            "support_index": int(next(iter(support))) if len(support) == 1 else 0,
+            "robot_clear": -2 not in active,
+            "other_support_clear": -1 not in active,
+        }
 
 
 @register_task
 class MugHangingTask(BaseTask):
     task_id = "mug_hanging"
-    tracks = (TrackId.TRACK5_FUNCTIONAL,)
+    tracks = (TrackId.TRACK4_LANGUAGE_ATOMIC,)
+    functional_checker_id = "mug_handle_threaded"
     available_skills = ("mug_hanging",)
     capabilities = (MugContacts,)
 
@@ -189,18 +195,18 @@ class MugHangingTask(BaseTask):
             hold_steps=26,
             max_steps=750,
         )
-        params = dict(
-            pegs=pegs,
-            cup_radius_m=RADIUS,
-            handle_radius_m=HANDLE_RADIUS,
-            grip_radius_m=GRIP_RADIUS,
-            contact_tol_m=0.002,
-            min_depth_m=0.012,
-            bounding_radius_m=max(hypot(RADIUS, HALF_HEIGHT), RADIUS + HANDLE_RADIUS + GRIP_RADIUS),
-            min_clearance_m=0.01,
-            max_speed_m_s=0.015,
-            max_spin_rad_s=0.25,
-        )
+        params = {
+            "pegs": pegs,
+            "cup_radius_m": RADIUS,
+            "handle_radius_m": HANDLE_RADIUS,
+            "grip_radius_m": GRIP_RADIUS,
+            "contact_tol_m": 0.002,
+            "min_depth_m": 0.012,
+            "bounding_radius_m": max(hypot(RADIUS, HALF_HEIGHT), RADIUS + HANDLE_RADIUS + GRIP_RADIUS),
+            "min_clearance_m": 0.01,
+            "max_speed_m_s": 0.015,
+            "max_spin_rad_s": 0.25,
+        }
         return EpisodeSpec(
             episode_id=f"{track.value}_{self.task_id}_{seed}",
             track=track,
@@ -219,7 +225,7 @@ class MugHangingTask(BaseTask):
             metadata={"task_id": self.task_id, "seed": seed},
             prompt=PromptContext(
                 language_instruction="Hang the mug by its handle on any branch of the mug tree and let go.",
-                functional_checker_id="mug_handle_threaded",
+                functional_checker_id=self.functional_checker_id,
                 functional_checker_params=params,
             ),
         )

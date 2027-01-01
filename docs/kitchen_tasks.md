@@ -1,6 +1,6 @@
 # 双臂桌前操作任务
 
-四个独立的 Track 5 插件共用两台 UR5e 和 Wuji Hand 2.2。每个模块名为 `controller_bench.tasks.<task_id>`。脚本策略从 STATE 观测读取公开的物体位姿、机器人关节，输出左右臂手共 52 个关节目标。
+四个独立的 Track 5 插件共用两台 UR5e 和 Wuji Hand 2.2。每个模块名为 `tracks.track5_functional.tasks.<task_id>`。脚本策略从 STATE 观测读取公开的物体位姿、机器人关节，输出左右臂手共 52 个关节目标。
 
 ## 安装和可达性
 
@@ -37,7 +37,7 @@ out=$(mktemp -d runs/kitchen_reach_7_XXXXXX)
 
 ## 十字水龙头与粒子水
 
-[任务插件](../src/controller_bench/tasks/water_filling.py) 使用右侧十字手轮，绕 X 轴被动旋转 0–1.04 rad，中心位于 (180, 45, 119) mm，辐杆端球心距轴线 56 mm。开度 ≤0.045 rad 时关闭，随后流量线性增加，0.94 rad 起为 58 mL/s。杯体由 Wuji Bench D04-2 的 48 段开口模型生成，内半径 28.5 mm、高 120 mm、壁厚 3 mm、底厚 4 mm。采用普通无柄透明杯，杯壁没有刻度或目标线，150 mL 目标通过指令给出。杯壁和底部分开碰撞，手指可接触杯壁。
+[任务插件](../tracks/track5_functional/tasks/water_filling/task.py) 使用右侧十字手轮，绕 X 轴被动旋转 0–1.04 rad，中心位于 (180, 45, 119) mm，辐杆端球心距轴线 56 mm。开度 ≤0.045 rad 时关闭，随后流量线性增加，0.94 rad 起为 58 mL/s。杯体由 Wuji Bench D04-2 的 48 段开口模型生成，内半径 28.5 mm、高 120 mm、壁厚 3 mm、底厚 4 mm。采用普通无柄透明杯，杯壁没有刻度或目标线，150 mL 目标通过指令给出。杯壁和底部分开碰撞，手指可接触杯壁。
 
 使用本地 `thirdparty/wuji-bench` 的 `wuji_bench.runtime.water.Water`，本次验证版本为 `c8a5d9c`。将杯子平移到 D04-2 的出水口坐标系，每 2 ms 推进 10 个 MLS-MPM 子步，将水对杯子的力和力矩传回 Motrix。每个控制步使用 D04-2 的 `volumes` 统计杯内、在途和洒出的粒子，单粒体积 0.013824 mL。流体计算域局限在出水口附近，离开网格的粒子按流失处理，未模拟桌面积水。
 
@@ -51,7 +51,7 @@ out=$(mktemp -d runs/water_filling_7_XXXXXX)
 .venv/bin/python draft_scripts/run_water_filling_demo.py --seed 7 --output-dir "$out/idle" --idle --no-video
 ```
 
-[脚本策略](../src/controller_bench/tasks/water_filling_policy.py) 从公开初态确定接近点，左掌朝向杯壁（+X），右掌朝向手轮正面（−X），两侧拇指朝上（+Z）。左手包住杯子沿桌面移动，右臂到位后保持关节目标不变，食指屈曲拨动上辐杆开阀。等待接水后右腕换位，中指随手腕下移按压后侧辐杆关阀。手指分工和手掌朝向用于脚本验证，功能判据允许右手任意手指操作。脚本使用固定的开阀动作和等待时间。实测后端为 Motrix，粒子计算使用 Warp 1.20.1 和 RTX 5080。seed 7、31、153 的初始 Y 分别约 60.94、59.07、64.96 mm，均完成接水，未验证其他流量、摩擦系数或 CPU 粒子性能。
+[脚本策略](../tracks/track5_functional/tasks/water_filling/policy.py) 从公开初态确定接近点，左掌朝向杯壁（+X），右掌朝向手轮正面（−X），两侧拇指朝上（+Z）。左手包住杯子沿桌面移动，右臂到位后保持关节目标不变，食指屈曲拨动上辐杆开阀。等待接水后右腕换位，中指随手腕下移按压后侧辐杆关阀。手指分工和手掌朝向用于脚本验证，功能判据允许右手任意手指操作。脚本使用固定的开阀动作和等待时间。实测后端为 Motrix，粒子计算使用 Warp 1.20.1 和 RTX 5080。seed 7、31、153 的初始 Y 分别约 60.94、59.07、64.96 mm，均完成接水，未验证其他流量、摩擦系数或 CPU 粒子性能。
 
 本地验证目录为 `runs/dual_search_tWiMxM/`。UR5e 在 seed 7 第 528 步（10.56 s）通过，杯内 150.03 mL，洒出 0 mL，得分 100。完整报告为 `hold/seed7/result.json`、`hold/seed31/result.json`、`hold/seed153/result.json`。620 步静置反例在 `idle/result.json`。三个型号的两步 WaitProbe 检查在 `cli/<arm>/idle/eval_report.json`，均超时且无缺测。接近探针在 `probe/water_filling/reach/reach.json`。
 

@@ -2,8 +2,9 @@
 
 import numpy as np
 
-from controller_bench.tasks.kitchen_policy import KitchenPolicy, move
-from controller_bench.tasks.water_filling import THUMB_UP, side_arm
+from tracks.track5_functional.kitchen_policy import KitchenPolicy, move
+
+from .task import THUMB_UP, side_arm
 
 
 class ScriptPolicy(KitchenPolicy):

@@ -1,6 +1,6 @@
-# Track 5 · 试管入架
+# Track 4 · 试管入架
 
-任务 ID 为 `tube_insert`，通过 `--task-module controller_bench.tasks.tube_insert` 加载。机器人为 UR5e 和 Wuji Hand 2.2 右手。每回合有 750 个控制步，默认 50 Hz，共 15 秒。
+任务 ID 为 `tube_insert`，通过 `--task-module tracks.track4_language_atomic.tasks.tube_insert` 加载。机器人为 UR5e 和 Wuji Hand 2.2 右手。每回合有 750 个控制步，默认 50 Hz，共 15 秒。
 
 ## 指令与孔位
 
@@ -41,10 +41,10 @@ DexBioLab 的 Shadow-Tube-Insert 使用管底 XY 距离与高度窗口。本任�
 ```bash
 out=outputs/tube_insert_seed7
 .venv/bin/python scripts/run_tube_insert_demo.py --seed 7 --output-dir "$out"
-.venv/bin/cbench prepare track5 --task-module controller_bench.tasks.tube_insert \
+.venv/bin/cbench prepare track4 --task-module tracks.track4_language_atomic.tasks.tube_insert \
   --task tube_insert --seed 7 --output-dir "$out/idle"
-PYTHONPATH="tests:src${PYTHONPATH:+:$PYTHONPATH}" .venv/bin/cbench eval track5 \
-  --task-module controller_bench.tasks.tube_insert --dataset "$out/idle/dataset.json" \
+PYTHONPATH="tests:src${PYTHONPATH:+:$PYTHONPATH}" .venv/bin/cbench eval track4 \
+  --task-module tracks.track4_language_atomic.tasks.tube_insert --dataset "$out/idle/dataset.json" \
   --agent fixtures.tool_agent:WaitProbe --tool-mode s0 --controller hold \
   --backend motrix --max-steps 750 --output-dir "$out/idle"
 .venv/bin/python -m pytest tests/test_tube_insert.py

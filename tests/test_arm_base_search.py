@@ -11,7 +11,7 @@ from controller_bench.core.registry import REPO_ROOT, load_dual_base, load_robot
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import DualBase, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
-from controller_bench.tasks.water_filling import WaterFillingTask
+from tracks.track5_functional.tasks.water_filling import WaterFillingTask
 
 pytest.importorskip("mujoco")
 from controller_bench.core.base_search import BaseSearch, parse_poses

@@ -1,4 +1,4 @@
-from controller_bench.tasks.kitchen_policy import KitchenPolicy, move
+from tracks.track5_functional.kitchen_policy import KitchenPolicy, move
 
 
 class ScriptPolicy(KitchenPolicy):

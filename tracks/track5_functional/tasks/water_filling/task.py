@@ -11,7 +11,7 @@ from controller_bench.core.registry import (
 from controller_bench.core.types import PassiveHinge
 from controller_bench.runtime import CapabilityManager
 from controller_bench.tasks import register_task
-from controller_bench.tasks.kitchen import (
+from tracks.track5_functional.kitchen import (
     CLEAR,
     GRAPHITE,
     ROBOT,

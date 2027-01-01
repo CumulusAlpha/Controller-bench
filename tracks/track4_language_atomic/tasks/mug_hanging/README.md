@@ -1,6 +1,6 @@
 # T4.3 马克杯挂架
 
-Track 5 任务 `mug_hanging` 使用 UR5e 和 Wuji Hand 2.2 右手。正式回合从正放的马克杯开始，杯柄指向世界坐标 +X。杯心在 X 为 −220 至 −180 mm、Y 为 565 至 605 mm 的矩形内按 seed 采样。每回合最多 750 个控制步，默认 15 秒。
+Track 4 任务 `mug_hanging` 使用 UR5e 和 Wuji Hand 2.2 右手。正式回合从正放的马克杯开始，杯柄指向世界坐标 +X。杯心在 X 为 −220 至 −180 mm、Y 为 565 至 605 mm 的矩形内按 seed 采样。每回合最多 750 个控制步，默认 15 秒。
 
 ## 场景与资产
 
@@ -24,9 +24,9 @@ Track 5 任务 `mug_hanging` 使用 UR5e 和 Wuji Hand 2.2 右手。正式回合
 
 ```bash
 out=$(mktemp -d)
-mod=controller_bench.tasks.mug_hanging
-.venv/bin/cbench prepare track5 --task-module "$mod" --task mug_hanging --seed 7 --output-dir "$out"
-PYTHONPATH="tests:src:$PYTHONPATH" .venv/bin/cbench eval track5 --task-module "$mod" \
+mod=tracks.track4_language_atomic.tasks.mug_hanging
+.venv/bin/cbench prepare track4 --task-module "$mod" --task mug_hanging --seed 7 --output-dir "$out"
+PYTHONPATH="tests:src:$PYTHONPATH" .venv/bin/cbench eval track4 --task-module "$mod" \
   --dataset "$out/dataset.json" --agent fixtures.tool_agent:WaitProbe --tool-mode s0 \
   --controller hold --backend motrix --output-dir "$out/idle"
 MUJOCO_GL=egl .venv/bin/python scripts/run_mug_hanging_demo.py --seed 7 --branch 3 --output-dir "$out/demo"

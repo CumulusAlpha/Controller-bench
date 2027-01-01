@@ -57,11 +57,11 @@ def test_legacy_tabletop_unchanged():
 @pytest.mark.parametrize("task_id", ["mug_flipping", "mug_hanging"])
 def test_mug_tasks_leave_space_behind_table(task_id):
     from controller_bench.core.taxonomy import TrackId
-    from controller_bench.tasks.mug_flipping import MugFlippingTask
-    from controller_bench.tasks.mug_hanging import MugHangingTask
+    from tracks.track4_language_atomic.tasks.mug_flipping import MugFlippingTask
+    from tracks.track4_language_atomic.tasks.mug_hanging import MugHangingTask
 
     task = MugFlippingTask() if task_id == "mug_flipping" else MugHangingTask()
-    scene = task.build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene
+    scene = task.build_episode(TrackId.TRACK4_LANGUAGE_ATOMIC, seed=7).scene
     bg = scene.background
     _, elements = build_background_elements(bg)
     table = next(g for g in elements if g.get("name") == "bench_table")

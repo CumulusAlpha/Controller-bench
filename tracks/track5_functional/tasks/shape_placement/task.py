@@ -5,6 +5,8 @@ from math import acos, hypot, isfinite, radians
 from random import Random
 
 import numpy as np
+from scipy.spatial.transform import Rotation
+
 from controller_bench.core.registry import REPO_ROOT, register_functional_checker
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import (
@@ -18,10 +20,8 @@ from controller_bench.core.types import (
     PromptContext,
     SceneSpec,
 )
-from controller_bench.tasks.base import valid_pose
-from scipy.spatial.transform import Rotation
-
 from controller_bench.tasks import BaseTask, register_task
+from controller_bench.tasks.base import valid_pose
 
 MESH = "assets/tools/meshes/shape_placement"
 TABLE_Z = 0.76

@@ -222,10 +222,13 @@ def nail_seated(state: FullSimState, episode: EpisodeSpec) -> bool:
 @register_task
 class HammerNailTask(BaseTask):
     task_id = "hammer_nail"
-    tracks = (TrackId.TRACK5_FUNCTIONAL, TrackId.TRACK6_VIDEO_CONDITIONED)
+    tracks = (TrackId.TRACK4_LANGUAGE_ATOMIC, TrackId.TRACK6_VIDEO_CONDITIONED)
+    functional_checker_id = "hammer_nail_seated"
     available_skills = ("hammer_nail",)
 
     def build_episode(self, track, *, seed=0, demo_video_path=None):
+        if track not in self.tracks:
+            raise ValueError(f"{self.task_id} does not support {track.value}")
         rng = Random(seed)
         scene = _scene(0.180 + rng.uniform(-0.004, 0.004), 0.660 + rng.uniform(-0.004, 0.004))
         nail = scene.objects[1].initial_pose.pos
@@ -248,7 +251,7 @@ class HammerNailTask(BaseTask):
             "min_drive_m_s": 0.05,
         }
         prompt = PromptContext(
-            functional_checker_id="hammer_nail_seated", functional_checker_params=params
+            functional_checker_id=self.functional_checker_id, functional_checker_params=params
         )
         if track == TrackId.TRACK6_VIDEO_CONDITIONED:
             prompt.demo_video_path = demo_video_path
@@ -272,6 +275,7 @@ class HammerNailTask(BaseTask):
             track=track,
             source_dataset="procedural",
             source_sequence=f"hammer_nail_flat_v2_{seed}",
+            metadata={"task_id": self.task_id, "seed": seed},
             skill=self.task_id,
             scene=scene,
             goals=[goal],

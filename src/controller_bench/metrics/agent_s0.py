@@ -236,8 +236,7 @@ def aggregate_agent_metrics(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     staged = [
         row
         for row in scored
-        if row.get("track") in ("track5_functional", "track6_video_conditioned")
-        and row.get("has_stage_scoring", bool(set(row.get("stage_points", {})) - {"completion"}))
+        if row.get("has_stage_scoring", bool(set(row.get("stage_points", {})) - {"completion"}))
     ]
     scores = [100.0 if row.get("success") else float(row["score_0_100"]) for row in staged]
     token_rows = [row for row in scored if row.get("total_tokens") is not None]

@@ -7,7 +7,7 @@ import numpy as np
 import trimesh
 
 from controller_bench.core.scene import build_object_element
-from controller_bench.tasks.mug import make_mug
+from tracks.track4_language_atomic.mug import make_mug
 
 ROOT = Path(__file__).resolve().parents[1] / "assets/tools"
 MESH = ROOT / "meshes/mug"

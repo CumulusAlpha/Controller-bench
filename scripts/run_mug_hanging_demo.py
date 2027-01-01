@@ -12,8 +12,8 @@ from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import GoalSpec, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
-from controller_bench.tasks.mug_hanging import MugHangingTask
-from controller_bench.tasks.mug_hanging_policy import ScriptPolicy
+from tracks.track4_language_atomic.tasks.mug_hanging import MugHangingTask
+from tracks.track4_language_atomic.tasks.mug_hanging.policy import ScriptPolicy
 
 
 def release_pose(peg, offset=0.053):
@@ -49,7 +49,7 @@ def approach_frames(initial, peg):
 
 def record(out, seed, branch):
     out.mkdir(parents=True, exist_ok=True)
-    builder = TaskDatasetBuilder(TrackId.TRACK5_FUNCTIONAL)
+    builder = TaskDatasetBuilder(TrackId.TRACK4_LANGUAGE_ATOMIC)
     ep = builder.build(task_id=MugHangingTask.task_id, seed=seed)[0]
     path = builder.save_dataset([ep], out / "dataset.json")
     ep = builder.load_dataset(path)[1][0]
@@ -75,11 +75,11 @@ def record(out, seed, branch):
         if not runtime.plan_manager.replace([goal], state, task.available_skills):
             raise RuntimeError("Cannot initialize the release plan")
         policy.reset(
-            dict(
-                skill=ep.skill,
-                robot_id=ep.scene.robot_id,
-                action_schema=runtime.robot_manager.action_schema(),
-            )
+            {
+                "skill": ep.skill,
+                "robot_id": ep.scene.robot_id,
+                "action_schema": runtime.robot_manager.action_schema(),
+            }
         )
         arm = state.robot_qpos
         ev = runtime.evaluation_manager

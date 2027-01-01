@@ -7,7 +7,7 @@ import numpy as np
 
 from controller_bench.core.registry import register_functional_checker
 from controller_bench.tasks import register_task
-from controller_bench.tasks.kitchen import (
+from tracks.track5_functional.kitchen import (
     AMBER,
     CLEAR,
     STEEL,

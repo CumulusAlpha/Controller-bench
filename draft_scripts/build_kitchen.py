@@ -168,7 +168,7 @@ def skillet():
 
 
 def slotted_turner():
-    from controller_bench.tasks.pan_stirring import turner_axis
+    from tracks.track5_functional.tasks.pan_stirring.task import turner_axis
 
     def shaft(distance):
         x, _, z = turner_axis(distance * 0.001)
@@ -371,9 +371,9 @@ def preview():
     # Preview the loose utensils without loading a robot or a rendering backend.
     from controller_bench.core.scene import build_object_element
     from controller_bench.core.taxonomy import TrackId
-    from controller_bench.tasks.bottle_scanning import BottleScanningTask
-    from controller_bench.tasks.pan_stirring import PanStirringTask
-    from controller_bench.tasks.pot_transport import PotTransportTask
+    from tracks.track5_functional.tasks.bottle_scanning import BottleScanningTask
+    from tracks.track5_functional.tasks.pan_stirring import PanStirringTask
+    from tracks.track5_functional.tasks.pot_transport import PotTransportTask
 
     root = ET.Element("mujoco", model="utensils")
     ET.SubElement(root, "compiler", angle="radian", meshdir="../meshes/kitchen")

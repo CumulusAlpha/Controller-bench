@@ -35,11 +35,14 @@ def profile(name, rings, *, along_x=False, power=1.0):
 
 def build_preview() -> ET.Element:
     """Export the task's workbench and objects without the robot or controller."""
-    from controller_bench.core.scene import build_background_elements, build_object_element
+    from controller_bench.core.scene import (
+        build_background_elements,
+        build_object_element,
+    )
     from controller_bench.core.taxonomy import TrackId
-    from controller_bench.tasks.hammer_nail import HammerNailTask
+    from tracks.track4_language_atomic.tasks.hammer_nail import HammerNailTask
 
-    scene = HammerNailTask().build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene
+    scene = HammerNailTask().build_episode(TrackId.TRACK4_LANGUAGE_ATOMIC, seed=7).scene
     root = ET.Element("mujoco", model="hammer_nail")
     ET.SubElement(root, "compiler", angle="radian", meshdir="../meshes/hammer_nail")
     assets = ET.SubElement(root, "asset")

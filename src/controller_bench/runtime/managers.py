@@ -64,13 +64,22 @@ class SceneManager(BaseManager):
             )
         ):
             raise ValueError("Invalid task goals, target object name or episode budget")
+        bimanual = episode.scene.hand_mode == "bimanual"
+        checker = episode.prompt.functional_checker_id
         if episode.track == TrackId.TRACK4_LANGUAGE_ATOMIC:
+            if bimanual:
+                raise ValueError("Track 4 requires a single-arm scene")
             if len(episode.goals) != 1:
                 raise ValueError("Track 4 requires exactly one atomic goal")
-        else:
-            checker = episode.prompt.functional_checker_id
-            if checker not in GLOBAL_REGISTRY.list("functional_checkers"):
-                raise ValueError(f"Missing or unknown functional checker: {checker!r}")
+            plugin = GLOBAL_REGISTRY.get("tasks", episode.metadata["task_id"])
+            if checker != plugin.functional_checker_id:
+                raise ValueError("Track 4 checker does not match the task plugin")
+            if checker is None:
+                return
+        if episode.track == TrackId.TRACK5_FUNCTIONAL and not bimanual:
+            raise ValueError("Track 5 requires a bimanual scene")
+        if checker not in GLOBAL_REGISTRY.list("functional_checkers"):
+            raise ValueError(f"Missing or unknown functional checker: {checker!r}")
 
     def reset(self, env_ids=None, seed=None) -> None:
         self.initial_state = self.runtime.env.reset(self.episode)

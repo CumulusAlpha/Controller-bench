@@ -12,10 +12,13 @@ from controller_bench.core.types import ActionCmd, FullSimState, Pose6D
 from controller_bench.runners.task_runner import TaskDatasetBuilder
 from controller_bench.runtime import TaskRuntime
 from controller_bench.runtime.evaluation import EvaluationManager
-from controller_bench.tasks.mug_hanging import MugHangingTask, mug_handle_threaded
 from scripts.run_mug_hanging_demo import record, release_pose
+from tracks.track4_language_atomic.tasks.mug_hanging.task import (
+    MugHangingTask,
+    mug_handle_threaded,
+)
 
-TRACK = TrackId.TRACK5_FUNCTIONAL
+TRACK = TrackId.TRACK4_LANGUAGE_ATOMIC
 
 
 @pytest.fixture
@@ -112,7 +115,7 @@ def sample(ep):
 
 @pytest.mark.parametrize(
     "fault",
-    [dict(support_index=0), dict(support_index=2), dict(robot_clear=False), dict(other_support_clear=False)],
+    [{"support_index": 0}, {"support_index": 2}, {"robot_clear": False}, {"other_support_clear": False}],
 )
 def test_no_support_wrong_branch_hand_or_other_support_resets_hold(sample, fault):
     _, ev, tick = sample
