@@ -1,0 +1,41 @@
+# 双臂桌前操作任务
+
+Track 5 插件使用两台 UR5e 和 Wuji Hand 2.2。每个模块名为 `controller_bench.tasks.<task_id>`。脚本策略从 STATE 观测读取公开的物体位姿、机器人关节，输出左右臂手共 52 个关节目标。
+
+## 安装和可达性
+
+桌面为 Z = 0，距地面 824 mm。工作台宽 1.4 m、深 0.9 m，前沿 Y = −0.165 m。两座独立立柱在桌前。安装面坐标为 (±0.410, −0.320, −0.200) m。机械臂朝 +Y 方向操作。
+
+只测接近时，在仓库根目录执行以下命令。可选 `--task pot_transport` 单独运行，或加 `--no-video` 省略视频。
+
+```bash
+out=$(mktemp -d runs/kitchen_reach_7_XXXXXX)
+.venv/bin/python draft_scripts/probe_kitchen_reach.py --seed 7 --output-dir "$out"
+```
+
+每个任务在 `$out/<task_id>/reach/` 下生成 `reach.json`、`motion.json`、`dataset.json`、`scene.xml`，有视频时另存 `reach.mp4`、`side.png` 和 `near.png`。探针在 Motrix 中通过解析逆运动学和关节指令接近目标，直接从每帧的中指传感器坐标系原点量距。每对操作点都检查最后 10 个采样点，两手各自距目标中心不超过 50 mm。双手从上方接近，主要预留竖直间距。报告另列水平偏差及上臂、前臂、腕部与台面接触的采样步。这里只覆盖选取的位置和路径，没有执行抓握或调用终局评分。
+
+| 任务 | 采样区域 | 组数 | seed 7 最大三维距离 | 最大水平偏差 |
+| --- | --- | ---: | ---: | ---: |
+| pot_transport | 双把手、落锅区上方 | 2 | 49.22 mm | 1.05 mm |
+
+## 初态和判据
+
+图片未给出的尺寸由桌面工作区估算。局部随机数由 seed 决定。控制周期 0.02 s。抓持通过实际碰撞查询检查不同手指，持物至少两指。每项阶段首次满足计 20 分，成功补至 100 分。物体原点低于桌面 40 mm 判掉落，缺少必要观测会标记为 incomplete。注册的几何检查只描述单帧，任务的完整判定还使用接触、历史和保持时间。
+
+- **pot_transport**，预算 550 步。锅中心 X 在 ±4 mm、Y 在 −61 至 −53 mm。双手分别握住两侧，锅底最低点抬起至少 30 mm，离桌搬运期间倾角 ≤5°。锅底接触桌面，距目标 (0, 158) mm 不超过 20 mm，底面中心高度误差 ≤2 mm，稳定 26 个采样点。允许继续持锅。
+
+搬锅的稳定阈值为线速度 ≤15 mm/s、角速度 ≤0.25 rad/s。26 个采样点为 0.50 秒，16 个为 0.30 秒。
+
+## 仅显示物体的 CheckSuccess
+
+本次用同版本已有的连续 Motrix 记录，双臂只在渲染时隐藏。画面显示实测接触、评分和时间。结尾画面停留一秒，计时不增加。可直接重绘，不必再跑策略。
+
+旧回放的 `scene.xml` 保留了当时的几何。搬锅任务的把手连接件现在止于锅壁中层，距内壁 2 mm，避免内壁出现银色条纹。用以下命令生成包含修复的新场景和视频。
+
+```bash
+out=$(mktemp -d runs/pot_transport_7_XXXXXX)
+.venv/bin/python draft_scripts/run_pot_transport_demo.py --seed 7 --output-dir "$out"
+```
+
+模型和道具可用 `draft_scripts/build_kitchen.py` 重建。渲染需 MuJoCo、Pillow、imageio、imageio-ffmpeg 和 Noto Sans CJK。各插件另提供 `draft_scripts/run_<task_id>_demo.py`，参数为 `--seed`、`--output-dir`、`--no-video` 和可选 `--idle`。该入口生成新的完整轨迹，独立于可达性探针。运行 `.venv/bin/python -m pytest -q tests/test_kitchen_tasks.py` 检查场景、合成状态判据、Motrix 接近动作。

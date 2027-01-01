@@ -63,6 +63,7 @@ Use the task ID as the last component of the module name for both `prepare` and 
 | [`hammer_nail`](src/controller_bench/tasks/hammer_nail.py) | 5, 6 | Drive the nail into the block with the mallet, then lift the mallet clear. | [Strike and withdrawal tests](tests/test_hammer_nail.py) on the wooden table. |
 | [`mug_flipping`](src/controller_bench/tasks/mug_flipping.py) | 5 | Turn an inverted mug upright and keep it stable on its base for 15 consecutive samples. | [Motrix tests](tests/test_mug_flipping.py) replay arm commands at selected starting positions. |
 | [`mug_hanging`](docs/mug_hanging.md) | 5 | Hang the mug by its handle on one peg and release it for a stable half second. | [Release diagnostic](scripts/run_mug_hanging_demo.py) starts scoring with the peg already through the handle. |
+| [`pot_transport`](docs/kitchen_tasks.md) | 5 | Carry a level pot by both handles and set it down in the target circle. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
 | [`tube_insert`](docs/tube_insert.md) | 5 | Insert the capped tube bottom first into the requested slot and keep it stable on the bottom plate for half a second. | [Release diagnostic](scripts/run_tube_insert_demo.py) starts scoring above the specified opening. |
 
 ---
