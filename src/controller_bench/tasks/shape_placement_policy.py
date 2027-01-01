@@ -117,6 +117,9 @@ class ScriptPolicy(S0Controller):
             yield from move(q, target(*start), 85)
             # Stop the hexagon 3 mm earlier to avoid twisting it against the opposite rim.
             stop = 0.067 if name == "hexagon" else 0.064
+            # Clear the near lip before unloading the wider fingertip.
+            if name == "cross" and hand == "sharpa":
+                stop = 0.062
             a = start
             for b, n in [
                 ([x0, y0, slide_z], 45),
