@@ -18,22 +18,34 @@ class ToolGuide:
         self.sim = sim
         tool, rotor = scene.objects
         self.name = tool.name
+        self.key = self.name == "key"
+        self.start = tool.initial_pose
         self.origin = np.array(rotor.initial_pose.pos)
         self.frame = rotation(rotor.initial_pose)
         self.mass = tool.mass
         self.center = sim.backend.get_body_ipos()[sim.backend.get_body_id(self.name)]
         self.t = 0.0
-        self.inertia = np.array([1.911e-4, 1.912e-4, 4.576e-6])
+        self.inertia = np.array(
+            [2.19e-6, 2.42e-6, 2.39e-7] if self.key else [1.911e-4, 1.912e-4, 4.576e-6]
+        )
         self.qs, self.vs = sim._object_free_slices[self.name]
         self.prev = None
 
     def target(self, t):
-        angle = 4.4 * pi * ramp(t, 0.5, 4.4)
-        return self.origin + [
-            0,
-            0,
-            0.00242 - 0.00125 * angle / (2 * pi),
-        ], self.frame * Rotation.from_euler("z", -angle)
+        if not self.key:
+            angle = 4.4 * pi * ramp(t, 0.5, 4.4)
+            return self.origin + [
+                0,
+                0,
+                0.00242 - 0.00125 * angle / (2 * pi),
+            ], self.frame * Rotation.from_euler("z", -angle)
+        upright = rotation(self.start)
+        tilt = (upright.inv() * self.frame).as_rotvec()
+        orient = upright * Rotation.from_rotvec(tilt * ramp(t, 0.85, 1.1))
+        pos = np.array(self.start.pos) + [0, 0, 0.056 * ramp(t, 0.3, 0.6)]
+        pos += (self.origin + [0, -0.041, 0] - pos) * ramp(t, 0.85, 1.15)
+        pos[1] += 0.0405 * ramp(t, 2.2, 0.85)
+        return pos, orient * Rotation.from_euler("z", -1.68 * ramp(t, 3.35, 1.65))
 
     def advance(self):
         self.t += self.sim.sim_dt

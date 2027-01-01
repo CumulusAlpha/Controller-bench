@@ -50,11 +50,32 @@ def measure(state, episode):
         metrics["depth_mm"] = float(
             1000 * frame.apply(np.subtract(start.pos, pose.pos))[2]
         )
+    else:
+        # The key's origin is its leading edge. Verify both the tip and the
+        # shaft where it crosses the mouth, including blade orientation.
+        p = episode.prompt.functional_checker_params
+        tip = current.inv().apply(np.subtract(bit.pos, pose.pos))
+        relative = current.inv() * rotation(bit)
+        insertion = p["socket_mm"] - 1000 * tip[2]
+        direction = relative.apply([0, 0, 1])
+        # Intersect the shaft centreline with the entry plane.
+        mouth = tip * 1000 + direction * (insertion / max(direction[2], 1e-9))
+        metrics.update(
+            insertion_mm=max(0.0, float(insertion)),
+            engaged=bool(
+                p["min_insertion_mm"] - 1e-9
+                <= insertion
+                <= p["socket_mm"] + p["clearance_mm"]
+                and max(1000 * hypot(*tip[:2]), hypot(*mouth[:2])) <= p["clearance_mm"]
+                and degrees(relative.magnitude()) <= p["alignment_deg"] + 1e-9
+            ),
+        )
     return metrics
 
 
 class TurnTask(BaseTask):
     tracks = (TrackId.TRACK4_LANGUAGE_ATOMIC,)
+    key: bool
     instruction: str
     thresholds: dict
     metrics: tuple[str, ...]
@@ -62,15 +83,15 @@ class TurnTask(BaseTask):
     def build_episode(self, track, *, seed=0, demo_video_path=None):
         if track not in self.tracks:
             raise ValueError(f"Unsupported track for {self.task_id}")
-        scene = make_scene(Random(seed).uniform(-0.08, 0.08))
+        scene = make_scene(self.key, Random(seed).uniform(-0.08, 0.08))
         rotor = scene.objects[1]
         start = rotor.initial_pose
-        turn = 4 * pi
+        turn = pi / 2 if self.key else 4 * pi
         target = rotation(start) * Rotation.from_euler("z", -turn)
         position = np.array(start.pos) + rotation(start).apply(
             [0, 0, -rotor.hinge.lead_m_per_turn * turn / (2 * pi)]
         )
-        sequence = f"{self.task_id}_household_v3_{seed}"
+        sequence = f"{self.task_id}_household_v{2 if self.key else 3}_{seed}"
         budget = 350
         return EpisodeSpec(
             episode_id=f"{track.value}_{sequence}",
@@ -107,9 +128,22 @@ class TurnTask(BaseTask):
             max_episode_steps=budget,
         )
 
+    def reset(self, *, seed):
+        self.inserted = False
+
     def extract_signals(self, state, env):
         signals = measure(state, env.episode)
         if signals:
+            if self.key:
+                # The key starts beside the panel. Require insertion before
+                # turning, and reject withdrawal once the blade has seated.
+                signals["lost_key"] = self.inserted and not signals["engaged"]
+                signals["premature_turn"] = (
+                    not self.inserted
+                    and abs(signals["turn_deg"])
+                    > env.episode.prompt.functional_checker_params["entry_deg"]
+                )
+                self.inserted |= signals["engaged"]
             signals["functional_success"] = self.complete(
                 signals, env.episode.prompt.functional_checker_params
             )
@@ -121,5 +155,8 @@ class TurnTask(BaseTask):
             hold_s=episode.prompt.functional_checker_params["hold_s"],
         )
         evaluation.fail("dropped", lambda s: s["dropped"])
+        if self.key:
+            evaluation.fail("key_disengaged", lambda s: s["lost_key"])
+            evaluation.fail("turn_before_insertion", lambda s: s["premature_turn"])
         for name in ("turn_deg", "speed_rad_s", *self.metrics):
             evaluation.metric(name, name)

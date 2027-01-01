@@ -16,7 +16,7 @@ from tracks.track4_language_atomic.turn_task import measure
 
 class TurnAgent(BaseAgent):
     def plan_goals(self, prompt, initial_state, available_skills):
-        name = "screw"
+        name = "plug" if "plug" in initial_state.object_poses else "screw"
         return [
             GoalSpec(
                 goal_id="turn",
@@ -81,7 +81,9 @@ class Recorder(TaskRuntime):
                     self.sdf.append(name)
                 self.insert = set(low.get_collider_indices("insert_thread"))
             _, rotor = self.env.episode.scene.objects
-            self.blade = set(low.get_collider_indices("driver_bit"))
+            self.blade = set(
+                low.get_collider_indices("key_blade" if task.key else "driver_bit")
+            )
             self.rotor = set()
             for part in rotor.parts:
                 self.rotor.update(

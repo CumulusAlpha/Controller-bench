@@ -119,6 +119,97 @@ def hardware():
     save("m8_insert", thread(True))
 
 
+def house_key():
+    # The tip is the origin. Outline in XZ, stock thickness along Y.
+    teeth = [
+        (3.6, 0),
+        (4, 2.3),
+        (2.0, 4.1),
+        (2, 4.9),
+        (4, 6.6),
+        (4, 7.4),
+        (2.7, 8.8),
+        (2.7, 9.5),
+        (4, 10.8),
+        (4, 12.1),
+        (1.4, 14.3),
+        (1.4, 15.2),
+        (3.45, 17),
+        (3.45, 18.2),
+        (2.1, 19.6),
+        (2.1, 20.3),
+        (4, 22),
+        (4, 25.7),
+        (5.2, 25.7),
+        (5.2, 29),
+        (-5.2, 29),
+        (-5.2, 25.7),
+        (-4, 25.7),
+        (-4, 1.9),
+        (-2.5, 0),
+    ]
+    bow = Section(
+        [
+            [
+                (-5, 28),
+                (5, 28),
+                (12, 35),
+                (12, 44),
+                (6, 51),
+                (-6, 51),
+                (-12, 44),
+                (-12, 35),
+            ]
+        ]
+    )
+    bow = bow.offset(-2).offset(2, quality=48)
+    key = (bow + Section([teeth])).offset(-0.17).offset(0.17, quality=20)
+    hole = (
+        Section.square((6, 0.5), center=True).offset(2, quality=48).translate((0, 46))
+    )
+
+    def plate(profile, thick):
+        return profile.extrude(thick).translate((0, 0, -thick / 2)).rotate((90, 0, 0))
+
+    metal = plate(key - hole, 2.2)
+    # Recessed bow panel, raised rim around the ring slot and milled blade grooves.
+    stamp = plate(bow.offset(-1.25) - hole.offset(0.85), 0.5)
+    for sign in (-1, 1):
+        metal -= stamp.translate((0, sign * 1.21, 0))
+        for x, w in [(-2.15, 1.1), (0.1, 0.65)]:
+            metal -= box((w, 0.8, 28), (x * sign, 1.13 * sign, 12))
+        for i in range(-2, 3):
+            metal -= box((0.62, 0.42, 6), (i * 1.9, sign * 1.08, 37))
+    save("house_key", metal)
+    # Keyway through a solid brass plug, with a blind backstop at the origin.
+    plug = lathe([(0, -2), (7.2, -2), (7.2, 23.6), (6.8, 24), (0, 24)])
+    save("plug", plug - box((9.0, 2.85, 26), (0, 0, 13)))
+    bore = Solid.cylinder(40, 7.55, quality=64).rotate((90, 0, 0)).translate((0, 10, 0))
+    save("door", box((230, 38, 158), (0, 8, 0)) - bore)
+    save(
+        "rose",
+        lathe(
+            [
+                (7.5, 0),
+                (29, 0),
+                (29, 1.5),
+                (28.6, 2.4),
+                (27, 3.6),
+                (23, 4),
+                (18, 4.4),
+                (16.5, 5.3),
+                (15, 7),
+                (15, 10),
+                (14.6, 11),
+                (13, 12),
+                (12.9, 12.6),
+                (12, 13),
+                (7.5, 13),
+            ]
+        ),
+    )
+
+
 def slotted_blade():
     """Loft the parallel flats into the round shank as one forged steel part."""
     width, thickness, flat = BIT_MM
@@ -199,9 +290,9 @@ def screwdriver():
     save("blade", slotted_blade())
 
 
-def preview():
-    scene = make_scene(0)
-    root = ET.Element("mujoco", model="screw_driving")
+def preview(key):
+    scene = make_scene(key, 0)
+    root = ET.Element("mujoco", model="key_unlocking" if key else "screw_driving")
     ET.SubElement(root, "compiler", angle="radian", meshdir="../meshes/turning")
     assets = ET.SubElement(root, "asset")
     world = ET.SubElement(root, "worldbody")
@@ -226,5 +317,7 @@ def preview():
 if __name__ == "__main__":
     MESH.mkdir(exist_ok=True)
     hardware()
+    house_key()
     screwdriver()
-    preview()
+    for key in (False, True):
+        preview(key)

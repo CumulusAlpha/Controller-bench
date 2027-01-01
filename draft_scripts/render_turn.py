@@ -20,7 +20,7 @@ def font(size, bold):
     return ImageFont.truetype(f"NotoSansCJK-{weight}.ttc", size, index=2)
 
 
-def overlay(frame, row, result):
+def overlay(frame, key, row, result):
     m = row["metrics"]
     canvas = Image.new("RGB", (1280, 720), "#101e2c")
     canvas.paste(frame, (0, 80))
@@ -45,7 +45,7 @@ def overlay(frame, row, result):
         status = "未通过"
     tint = "#5ce3c5" if row["success"] else "#ffc278"
     mode = "物体引导诊断" if result["diagnostic_only"] else "静置对照"
-    text(32, 37, "螺丝刀拧螺丝", 32, bold=True)
+    text(32, 37, "钥匙开锁" if key else "螺丝刀拧螺丝", 32, bold=True)
     text(
         302,
         39,
@@ -60,7 +60,7 @@ def overlay(frame, row, result):
         (24, "工具全景"),
         (
             664,
-            "螺丝特写",
+            ("钥匙特写" if row["time_s"] < 2.2 else "锁芯特写") if key else "螺丝特写",
         ),
     ]:
         draw.rounded_rectangle((x, 100, x + 118, 138), radius=6, fill="#182c40")
@@ -68,14 +68,16 @@ def overlay(frame, row, result):
     text(
         32,
         591,
-        "螺丝净转角   ≥ 180°",
+        "锁芯净转角   85° – 95°" if key else "螺丝净转角   ≥ 180°",
         19,
         "#acc5d6",
     )
     text(32, 645, f"{round(m['turn_deg'], 1) or 0.0:.1f}°", 34, bold=True)
-    text(337, 591, "下沉深度   ≥ 2 mm", 19, "#acc5d6")
-    value = round(m["depth_mm"], 2) or 0.0
-    text(337, 645, f"{value:.2f} mm", 32, bold=True)
+    text(337, 591, "钥匙插入   ≥ 20 mm" if key else "下沉深度   ≥ 2 mm", 19, "#acc5d6")
+    value = round(m["insertion_mm" if key else "depth_mm"], 2) or 0.0
+    text(
+        337, 645, "尚未插入" if key and value <= 0 else f"{value:.2f} mm", 32, bold=True
+    )
     text(642, 591, "角速度   ≤ 0.25 rad/s", 19, "#acc5d6")
     text(642, 645, f"{m['speed_rad_s']:.3f} rad/s", 30, bold=True)
     text(947, 591, "连续稳定   ≥ 0.50 s", 19, "#acc5d6")
@@ -147,6 +149,7 @@ def render(out, preview=False):
     )
     trace = json.loads((out / "trace.json").read_text())
     task = result["task_id"]
+    key = task == "key_unlocking"
     model = studio(out / "scene.xml")
     data = mj.MjData(model)
     if len(trace) != result["steps"] + 1 or trace[-1]["success"] != result["success"]:
@@ -154,7 +157,7 @@ def render(out, preview=False):
     # Only exclude the hand in the diagnostic view. Preserve the exact
     # contact-driven motion, including all steps before the hold starts.
     start = model.body("r_mount").geomadr[0]
-    end = model.body("driver").geomadr[0]
+    end = model.body("key" if key else "driver").geomadr[0]
     model.geom_group[start:end] = 5
     hidden = mj.MjvOption()
     hidden.geomgroup[5] = 0
@@ -170,21 +173,25 @@ def render(out, preview=False):
         renderer.update_scene(data, camera=camera, scene_option=options)
         return Image.fromarray(renderer.render())
 
-    wide = ([0, 0.38, 0.114], 0.30, -26, 65)
-    close = ([0, 0.38, 0.044], 0.044, -23, 54)
-    # Show the same seated blade from its broad face through to the edge.
-    data.qpos[:] = trace[0]["qpos"]
-    mj.mj_forward(model, data)
-    driver = data.body("driver")
-    axis = driver.xmat.reshape(3, 3)[:, 0]
-    yaw = np.degrees(np.arctan2(axis[1], axis[0]))
-    center = driver.xpos + [0, 0, 0.003]
-    profiles = Image.new("RGB", (1208, 520), "#101e2c")
-    with mj.Renderer(model, height=520, width=400) as r:
-        for i, angle in enumerate((90, 135, 180)):
-            settings = (center, 0.041, -15, yaw + angle)
-            profiles.paste(view(r, settings, hidden), (404 * i, 0))
-    profiles.save(out / "blade_profiles.png")
+    if key:
+        wide = ([0.018, 0.33, 0.067], 0.235, -31, 112)
+        key_id = model.body("key").id
+    else:
+        wide = ([0, 0.38, 0.114], 0.30, -26, 65)
+        close = ([0, 0.38, 0.044], 0.044, -23, 54)
+        # Show the same seated blade from its broad face through to the edge.
+        data.qpos[:] = trace[0]["qpos"]
+        mj.mj_forward(model, data)
+        driver = data.body("driver")
+        axis = driver.xmat.reshape(3, 3)[:, 0]
+        yaw = np.degrees(np.arctan2(axis[1], axis[0]))
+        center = driver.xpos + [0, 0, 0.003]
+        profiles = Image.new("RGB", (1208, 520), "#101e2c")
+        with mj.Renderer(model, height=520, width=400) as r:
+            for i, angle in enumerate((90, 135, 180)):
+                settings = (center, 0.041, -15, yaw + angle)
+                profiles.paste(view(r, settings, hidden), (404 * i, 0))
+        profiles.save(out / "blade_profiles.png")
     label = "checksuccess" if result["diagnostic_only"] else "idle"
     basename = out / f"{task}_{label}"
     indices = [0, 80, len(trace) // 2, len(trace) - 1] if preview else range(len(trace))
@@ -201,10 +208,23 @@ def render(out, preview=False):
                 row = trace[i]
                 data.qpos[:] = row["qpos"]
                 mj.mj_forward(model, data)
+                if key:
+                    k = np.clip((row["time_s"] - 1.45) / 1.55, 0, 1)
+                    k = k * k * (3 - 2 * k)
+                    center = (
+                        data.xpos[key_id]
+                        + data.xmat[key_id].reshape(3, 3)[:, 2] * 0.026
+                    )
+                    close = (
+                        center * (1 - k) + k * np.array([0, 0.35, 0.079]),
+                        0.082 - 0.010 * k,
+                        -60 + 37 * k,
+                        85 + 55 * k,
+                    )
                 pair = Image.new("RGB", (1280, 480))
                 pair.paste(view(r, wide, hidden))
                 pair.paste(view(r, close, hidden), (640, 0))
-                frame = overlay(pair, row, result)
+                frame = overlay(pair, key, row, result)
                 if preview:
                     frame.save(out / f"{label}_{i}.png")
                 if i == len(trace) - 1:

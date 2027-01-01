@@ -14,6 +14,8 @@ from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import FullSimState, Pose6D
 from controller_bench.runtime.evaluation import EvaluationManager
 from draft_scripts.turn_demo import record
+from tracks.track4_language_atomic.tasks.key_unlocking import KeyUnlockingTask
+from tracks.track4_language_atomic.tasks.key_unlocking.policy import ScriptPolicy as Key
 from tracks.track4_language_atomic.tasks.screw_driving import ScrewDrivingTask
 from tracks.track4_language_atomic.tasks.screw_driving.policy import (
     ScriptPolicy as Driver,
@@ -55,7 +57,9 @@ def check(ep, state):
     )
 
 
-@pytest.mark.parametrize("task,angle", [(ScrewDrivingTask, 180)])
+@pytest.mark.parametrize(
+    "task,angle", [(ScrewDrivingTask, 180), (KeyUnlockingTask, 85)]
+)
 def test_turn(task, angle):
     task = task()
     ep = task.build_episode(TRACK, seed=7)
@@ -91,7 +95,7 @@ def test_turn(task, angle):
     assert not ev.done
     ev.step(positive, time_s=1.02)
     assert ev.succeeded
-    for missing in [*ep.scene.objects, "velocity"] + ["hinge"]:
+    for missing in [*ep.scene.objects, "velocity"] + ([] if task.key else ["hinge"]):
         ev.reset()
         task.run_reward(ev, ep, 0.02)
         invalid = goal.model_copy(deep=True)
@@ -118,9 +122,37 @@ def test_screw_depth_and_wrap():
     assert not check(ep, sample(ep, 195, offset=(0, 0, -0.2)))
 
 
+def test_key_continuous_engagement():
+    task = KeyUnlockingTask()
+    ep = task.build_episode(TRACK, seed=7)
+    assert check(ep, sample(ep, 95, offset=(0, 0, 0.004)))
+    assert not check(ep, sample(ep, 95.01))
+    assert not check(ep, sample(ep, 90, offset=(0.002, 0, 0)))
+    assert not check(ep, sample(ep, 90, slip=10))
+    ev = EvaluationManager()
+    task.run_reward(ev, ep, 0.02)
+    task.reset(seed=7)
+    for i, state in enumerate([sample(ep, 0), sample(ep, 30, offset=(0, 0, 0.0041))]):
+        ev.step(
+            task.extract_signals(state, SimpleNamespace(episode=ep)), time_s=i * 0.02
+        )
+    assert ev.failure_reason == "key_disengaged"
+    task.reset(seed=7)
+    ev.reset()
+    task.run_reward(ev, ep, 0.02)
+    env = SimpleNamespace(episode=ep)
+    flat = sample(ep, 0)
+    flat.object_poses["key"] = ep.scene.objects[0].initial_pose
+    ev.step(task.extract_signals(flat, env), time_s=0)
+    assert not ev.done and not task.inserted
+    ev.step(task.extract_signals(sample(ep, 6), env), time_s=0.02)
+    assert ev.failure_reason == "turn_before_insertion"
+
+
 def test_household_solids():
     trimesh = pytest.importorskip("trimesh")
     for name, size in [
+        ("house_key", [24, 2.2, 51]),
         ("blade", [11, 6, 79]),
         ("m8_pan", [14.5, 14.5, 29.36]),
         ("m8_insert", [16, 16, 13.75]),
@@ -150,7 +182,7 @@ def test_slotted_blade_profile():
     assert profile[-1] == pytest.approx([0.006, 0.006], abs=1e-7)
 
 
-@pytest.mark.parametrize("policy", [Driver])
+@pytest.mark.parametrize("policy", [Key, Driver])
 def test_motrix_turn(tmp_path, policy):
     mx = pytest.importorskip("motrixsim")
     robot = load_robot_config("floating_wuji2")
@@ -165,12 +197,16 @@ def test_motrix_turn(tmp_path, policy):
     assert trace[-1]["held"] == 26 and not any(t["success"] for t in trace[:-1])
     assert abs(trace[0]["metrics"]["turn_deg"]) < 1
     assert np.max(np.abs([t["qpos"][:6] for t in trace])) < 1e-5
-    assert row["sdf_geoms"] == ["screw_m8_pan", "insert_thread"]
-    assert row["thread_contact_steps"] > 0
-    assert row["metrics"]["turn_deg"] > 720
-    assert row["metrics"]["depth_mm"] == pytest.approx(
-        row["metrics"]["turn_deg"] / 360 * 1.25, abs=0.05
-    )
+    if policy is Key:
+        assert not trace[0]["metrics"]["engaged"]
+        assert trace[-1]["metrics"]["engaged"]
+    else:
+        assert row["sdf_geoms"] == ["screw_m8_pan", "insert_thread"]
+        assert row["thread_contact_steps"] > 0
+        assert row["metrics"]["turn_deg"] > 720
+        assert row["metrics"]["depth_mm"] == pytest.approx(
+            row["metrics"]["turn_deg"] / 360 * 1.25, abs=0.05
+        )
     idle = record(policy.skill, HoldController(), 7, out / "idle")
     assert idle["failure_reason"] == "timeout" and not idle["missing_signals"]
     assert abs(idle["metrics"]["turn_deg"]) < 10
@@ -198,7 +234,7 @@ def test_floating_schema_and_joint_order():
     assert schema["wrist_joint_names"] == robot.joint_names[:6]
     assert len(schema["hand_joint_names"]) == 20
     assert schema["modes"]["absolute_qpos"]["units"] == ["rad"] * 23 + ["m"] * 3
-    policy = Driver()
+    policy = Key()
     policy.reset(
         {"robot_id": robot.robot_id, "skill": policy.skill, "action_schema": schema}
     )
