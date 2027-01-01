@@ -109,7 +109,7 @@ class ObjectPart(BaseModel):
     """One collision primitive or a visual mesh, relative to the object frame."""
 
     name: str
-    shape: Literal["box", "cylinder", "capsule", "sphere", "mesh"]
+    shape: Literal["box", "cylinder", "capsule", "sphere", "mesh", "sdf"]
     size: list[float] = Field(default_factory=list)
     mesh_path: str | None = None
     pose: Pose6D = Field(default_factory=lambda: Pose6D(pos=[0, 0, 0]))
@@ -129,11 +129,12 @@ class VerticalSlide(BaseModel):
 
 
 class PassiveHinge(BaseModel):
-    """One unactuated rotational degree of freedom about the object origin."""
+    """Passive rotation, optionally advancing along the same axis as a lead screw."""
 
     axis: tuple[FiniteFloat, FiniteFloat, FiniteFloat]
     travel_rad: float = Field(gt=0, allow_inf_nan=False)
     friction_nm: float = Field(ge=0, allow_inf_nan=False)
+    lead_m_per_turn: FiniteFloat = Field(default=0, ge=0)
     damping: float = Field(ge=0, allow_inf_nan=False)
 
     @field_validator("axis")
@@ -208,6 +209,7 @@ class RobotConfig(BaseModel):
     robot_id: str = "wuji2"
     display_name: str = "Wuji Hand 2.2"
     status: Literal["active", "reserved"] = "active"
+    floating_wrist: bool = False
     default_side: Literal["right", "left", "bimanual"] = "right"
     supported_modes: list[str] = Field(default_factory=lambda: ["single_right"])
     base_body: str = "right_palm_link"
@@ -366,6 +368,7 @@ class FullSimState(BaseModel):
     object_poses: dict[str, Pose6D] = Field(default_factory=dict)
     object_linvels: dict[str, list[float]] = Field(default_factory=dict)
     object_angvels: dict[str, list[float]] = Field(default_factory=dict)
+    object_hinge_angles: dict[str, float] = Field(default_factory=dict)
     tactile_forces: dict[str, float] = Field(default_factory=dict)
     camera_frames: dict[str, Any] = Field(default_factory=dict)
 

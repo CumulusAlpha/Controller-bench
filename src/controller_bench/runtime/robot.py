@@ -50,7 +50,11 @@ class RobotManager(BaseManager):
         cfg = getattr(sim, "robot_config", None)
         self.joint_names = list(getattr(sim, "actuator_joint_names", ()))
         self.arm_names = list(getattr(cfg, "arm_joint_names", ()))
-        self.hand_names = list(cfg.hand_joint_names) if self.arm_names else self.joint_names
+        self.floating_wrist = getattr(cfg, "floating_wrist", False)
+        self.wrist_names = list(cfg.joint_names[:6]) if self.floating_wrist else []
+        self.hand_names = list(cfg.hand_joint_names) if self.arm_names else [
+            name for name in self.joint_names if name not in self.wrist_names
+        ]
         self.arm = [self.joint_names.index(n) for n in self.arm_names]
         self.hand = [self.joint_names.index(n) for n in self.hand_names]
 
@@ -59,7 +63,7 @@ class RobotManager(BaseManager):
         joints = {
             "shape": [len(self.joint_names)],
             "names": list(self.joint_names),
-            "units": ["rad"] * len(self.joint_names),
+            "units": ["m" if n in self.wrist_names[:3] else "rad" for n in self.joint_names],
         }
         modes = {"absolute_qpos": joints, "delta_qpos": joints}
         if self.arm:
@@ -75,6 +79,7 @@ class RobotManager(BaseManager):
         layout = getattr(scene, "dual_base", None)
         return {
             **({"dual_base": layout.model_dump(mode="json")} if layout else {}),
+            **({"wrist_joint_names": self.wrist_names.copy()} if self.wrist_names else {}),
             "arm_joint_names": list(self.arm_names),
             "hand_joint_names": list(self.hand_names),
             "modes": modes,

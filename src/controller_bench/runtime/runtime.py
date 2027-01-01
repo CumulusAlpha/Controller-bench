@@ -199,7 +199,7 @@ class TaskRuntime:
                     "robot_id": episode.scene.robot_id,
                     "num_goals": len(plan.goals),
                 }
-                if self.robot_manager.arm:
+                if self.robot_manager.arm or self.robot_manager.floating_wrist:
                     meta["action_schema"] = self.robot_manager.action_schema()
                 controller.reset(meta)
                 for steps in range(1, budget + 1):

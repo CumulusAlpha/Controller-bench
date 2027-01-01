@@ -141,7 +141,7 @@ class ToolEnvironment:
                 "split": episode.split.value,
                 "robot_id": episode.scene.robot_id,
             }
-            if self.runtime.robot_manager.arm:
+            if self.runtime.robot_manager.arm or self.runtime.robot_manager.floating_wrist:
                 meta["action_schema"] = self.runtime.robot_manager.action_schema()
             self.controller.reset(meta)
         plan.index = len(plan.goals)

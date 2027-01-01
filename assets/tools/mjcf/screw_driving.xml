@@ -1,0 +1,70 @@
+<mujoco model="screw_driving">
+  <compiler angle="radian" meshdir="../meshes/turning" />
+  <asset>
+    <texture name="grain" type="2d" file="../textures/walnut.png" />
+    <material name="timber" texture="grain" texrepeat="1.7 1.2" />
+    <mesh name="insert" file="m8_insert.stl" scale="1.035 1.035 1" />
+    <mesh name="block" file="block.stl" />
+    <mesh name="driver_driver_grip" file="driver_grip.stl" />
+    <mesh name="driver_inlay0" file="inlay.stl" />
+    <mesh name="driver_inlay1" file="inlay.stl" />
+    <mesh name="driver_inlay2" file="inlay.stl" />
+    <mesh name="driver_inlay3" file="inlay.stl" />
+    <mesh name="driver_inlay4" file="inlay.stl" />
+    <mesh name="driver_inlay5" file="inlay.stl" />
+    <mesh name="driver_driver_neck" file="driver_neck.stl" />
+    <mesh name="driver_blade" file="blade.stl" />
+    <mesh name="screw_m8_pan" file="m8_pan.stl" />
+  </asset>
+  <worldbody>
+    <geom name="bench_floor" type="plane" pos="0.000000 0.000000 -0.824000" size="3.0 3.0 0.05" rgba="0.92 0.93 0.95 1.0" friction="0.8 0.005 0.0001" />
+    <geom name="bench_table" type="box" pos="0.000000 0.380000 -0.020000" size="0.700000 0.800000 0.020000" rgba="0.49 0.51 0.53 1" friction="0.85 0.005 0.0001" />
+    <geom name="bench_apron" type="box" pos="0.000000 0.380000 -0.052500" size="0.700000 0.800000 0.012500" rgba="0.14 0.30 0.52 1" />
+    <geom name="bench_foot_00" type="cylinder" pos="-0.645000 -0.365000 -0.814000" size="0.040000 0.010000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_stem_00" type="cylinder" pos="-0.645000 -0.365000 -0.789000" size="0.012000 0.015000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_leg_00" type="box" pos="-0.645000 -0.365000 -0.419500" size="0.023000 0.023000 0.354500" rgba="0.14 0.30 0.52 1" />
+    <geom name="bench_foot_01" type="cylinder" pos="-0.645000 1.125000 -0.814000" size="0.040000 0.010000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_stem_01" type="cylinder" pos="-0.645000 1.125000 -0.789000" size="0.012000 0.015000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_leg_01" type="box" pos="-0.645000 1.125000 -0.419500" size="0.023000 0.023000 0.354500" rgba="0.14 0.30 0.52 1" />
+    <geom name="bench_foot_10" type="cylinder" pos="0.645000 -0.365000 -0.814000" size="0.040000 0.010000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_stem_10" type="cylinder" pos="0.645000 -0.365000 -0.789000" size="0.012000 0.015000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_leg_10" type="box" pos="0.645000 -0.365000 -0.419500" size="0.023000 0.023000 0.354500" rgba="0.14 0.30 0.52 1" />
+    <geom name="bench_foot_11" type="cylinder" pos="0.645000 1.125000 -0.814000" size="0.040000 0.010000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_stem_11" type="cylinder" pos="0.645000 1.125000 -0.789000" size="0.012000 0.015000" rgba="0.06 0.07 0.10 1" />
+    <geom name="bench_leg_11" type="box" pos="0.645000 1.125000 -0.419500" size="0.023000 0.023000 0.354500" rgba="0.14 0.30 0.52 1" />
+    <geom name="bench_shelf_frame" type="box" pos="0.000000 0.380000 -0.699000" size="0.622000 0.768000 0.015000" rgba="0.14 0.30 0.52 1" />
+    <geom name="bench_shelf" type="box" pos="0.000000 0.380000 -0.679000" size="0.622000 0.768000 0.005000" rgba="0.43 0.46 0.50 1" />
+    <body name="workpiece" pos="0 .38 0">
+      <geom type="mesh" mesh="block" material="timber" contype="0" conaffinity="0" />
+      <geom type="box" size=".039 .057 .01625" pos=".048 0 .01625" rgba="0 0 0 0" />
+      <geom type="box" size=".039 .057 .01625" pos="-.048 0 .01625" rgba="0 0 0 0" />
+      <geom type="box" size=".009 .024 .01625" pos="0 .033 .01625" rgba="0 0 0 0" />
+      <geom type="box" size=".009 .024 .01625" pos="0 -.033 .01625" rgba="0 0 0 0" />
+      <geom name="insert_thread" type="sdf" mesh="insert" pos="0 0 .04125" contype="4" conaffinity="4" friction=".03 0 0" priority="2" solref=".06 1" rgba=".79 .53 .21 1" />
+    </body>
+    <body name="driver" pos="0.000000 0.380000 0.043650" quat="1.000000 0.000000 0.000000 0.000000">
+      <freejoint name="driver_freejoint" />
+      <geom name="driver_driver_grip" type="mesh" pos="0.000000 0.000000 0.088000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.890000 0.200000 0.045000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_driver_grip" />
+      <geom name="driver_inlay0" type="mesh" pos="0.000000 0.000000 0.088000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.038000 0.055000 0.069000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_inlay0" />
+      <geom name="driver_inlay1" type="mesh" pos="0.000000 0.000000 0.088000" quat="0.866025 0.000000 0.000000 0.500000" mass="0.0" rgba="0.038000 0.055000 0.069000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_inlay1" />
+      <geom name="driver_inlay2" type="mesh" pos="0.000000 0.000000 0.088000" quat="0.500000 0.000000 0.000000 0.866025" mass="0.0" rgba="0.038000 0.055000 0.069000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_inlay2" />
+      <geom name="driver_inlay3" type="mesh" pos="0.000000 0.000000 0.088000" quat="0.000000 0.000000 0.000000 1.000000" mass="0.0" rgba="0.038000 0.055000 0.069000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_inlay3" />
+      <geom name="driver_inlay4" type="mesh" pos="0.000000 0.000000 0.088000" quat="-0.500000 0.000000 0.000000 0.866025" mass="0.0" rgba="0.038000 0.055000 0.069000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_inlay4" />
+      <geom name="driver_inlay5" type="mesh" pos="0.000000 0.000000 0.088000" quat="-0.866025 0.000000 0.000000 0.500000" mass="0.0" rgba="0.038000 0.055000 0.069000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_inlay5" />
+      <geom name="driver_driver_neck" type="mesh" pos="0.000000 0.000000 0.079000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.570000 0.620000 0.680000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_driver_neck" />
+      <geom name="driver_blade" type="mesh" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.0" rgba="0.450000 0.500000 0.560000 1.000000" contype="0" conaffinity="0" friction="0.420000 0.002000 0.000100" mesh="driver_blade" />
+      <geom name="driver_handle" type="cylinder" pos="0.000000 0.000000 0.132000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.04875" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="0.420000 0.002000 0.000100" solref="0.004 1" priority="1" size="0.013500 0.043000" />
+      <geom name="driver_shaft" type="cylinder" pos="0.000000 0.000000 0.046500" quat="1.000000 0.000000 0.000000 0.000000" mass="0.02175" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="0.420000 0.002000 0.000100" solref="0.004 1" priority="1" size="0.003000 0.032500" />
+      <geom name="driver_shoulder" type="box" pos="0.000000 0.000000 0.008750" quat="1.000000 0.000000 0.000000 0.000000" mass="0.003375" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="0.420000 0.002000 0.000100" solref="0.004 1" priority="1" size="0.004400 0.001600 0.005250" />
+      <geom name="driver_bit" type="box" pos="0.000000 0.000000 0.001750" quat="1.000000 0.000000 0.000000 0.000000" mass="0.001125" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="5" friction="0.420000 0.002000 0.000100" solref="0.004 1" priority="1" size="0.005500 0.000825 0.001750" />
+    </body>
+    <body name="screw" pos="0.000000 0.380000 0.041250" quat="1.000000 0.000000 0.000000 0.000000">
+      <joint name="screw_advance" type="slide" axis="0.000000 0.000000 -1.000000" />
+      <joint name="screw_hinge" type="hinge" axis="0.000000 0.000000 -1.000000" limited="true" solreflimit="0.004 1" range="0 40.840704496667314" damping="0.00012" frictionloss="0.0008" />
+      <geom name="screw_m8_pan" type="sdf" pos="0.000000 0.000000 0.000000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.012" rgba="0.570000 0.620000 0.680000 1.000000" contype="4" conaffinity="4" friction="0.030000 0.000000 0.000000" solref="0.008 1" priority="1" mesh="screw_m8_pan" />
+    </body>
+  </worldbody>
+  <equality>
+    <joint joint1="screw_advance" joint2="screw_hinge" polycoef="0 0.0001989436788648692 0 0 0" solref="0.004 1" />
+  </equality>
+</mujoco>

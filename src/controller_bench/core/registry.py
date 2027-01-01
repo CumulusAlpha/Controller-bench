@@ -80,6 +80,17 @@ def load_robot_config(
         hand_mode = f"single_{side}"
     if hand_mode not in (None, "single_left", "single_right", "bimanual"):
         raise ValueError(f"Invalid hand mode: {hand_mode}")
+    if robot_id == "floating_wuji2":
+        hand = load_robot_config("wuji2", base, hand_mode=hand_mode)
+        wrist = [f"wrist_{axis}" for axis in ("x", "y", "z", "rx", "ry", "rz")]
+        return hand.model_copy(update={
+            "robot_id": robot_id,
+            "display_name": f"Floating {hand.display_name}",
+            "floating_wrist": True,
+            "joint_names": wrist + hand.joint_names,
+            "num_actuated_joints": len(wrist) + hand.num_actuated_joints,
+            "default_qpos": [0.0] * len(wrist) + hand.default_qpos,
+        })
     path = base / f"{robot_id}.yaml"
     if path.is_file():
         data = yaml.safe_load(path.read_text(encoding="utf-8"))

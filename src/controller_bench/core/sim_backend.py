@@ -108,9 +108,17 @@ class UniLabSimWrapper:
             )
             for obj in scene_spec.objects if obj.hinge
         }
+        self._hinge_positions = {
+            obj.name: int(self.backend.get_joint_state_qpos_indices([f"{obj.name}_hinge"])[0])
+            for obj in scene_spec.objects if obj.hinge
+        }
         self._slides = {
             obj.name: int(self.backend.get_joint_state_qvel_indices([f"{obj.name}_slide"])[0])
             for obj in scene_spec.objects if obj.vertical_slide
+        }
+        self._advances = {
+            obj.name: int(self.backend.get_joint_state_qvel_indices([f"{obj.name}_advance"])[0])
+            for obj in scene_spec.objects if obj.hinge and obj.hinge.lead_m_per_turn
         }
 
         self._default_qpos = np.asarray(self.backend.get_default_qpos(), dtype=np.float32)
@@ -192,8 +200,9 @@ class UniLabSimWrapper:
         q_start, v_start = robot_nq, robot_nv
         for obj in self.scene_spec.objects:
             if obj.vertical_slide or obj.hinge:
-                q_start += 1
-                v_start += 1
+                width = 2 if obj.hinge and obj.hinge.lead_m_per_turn else 1
+                q_start += width
+                v_start += width
                 continue
             name = obj.name
             if q_start + 7 <= nq and v_start + 6 <= nv:
@@ -391,7 +400,8 @@ class UniLabSimWrapper:
                 index, axis = self._hinges[name]
                 quat = obj_poses[name].quat_wxyz
                 world_axis = Rotation.from_quat(np.roll(quat, -1)).apply(axis)
-                obj_linvels[name] = [0.0, 0.0, 0.0]
+                advance = qvel[self._advances[name]] if name in self._advances else 0.0
+                obj_linvels[name] = (world_axis * advance).tolist()
                 obj_angvels[name] = (world_axis * qvel[index]).tolist()
             if name in self._slides:
                 # A world-Z prismatic joint has no lateral or rotational DOFs.
@@ -421,6 +431,7 @@ class UniLabSimWrapper:
             object_poses=obj_poses,
             object_linvels=obj_linvels,
             object_angvels=obj_angvels,
+            object_hinge_angles={k: float(qpos[i]) for k, i in self._hinge_positions.items()},
             tactile_forces=tactile,
             camera_frames={},
         )

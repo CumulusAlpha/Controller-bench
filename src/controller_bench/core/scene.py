@@ -310,6 +310,8 @@ def _load_robot_elements(
 
     mjcf_path = resolve_robot_mjcf(robot)
     if mjcf_path is None:
+        if robot.floating_wrist:
+            raise FileNotFoundError(f"Floating hand MJCF missing for {robot.robot_id}")
         if robot.arm_joint_names:
             raise FileNotFoundError(f"Arm MJCF missing for {robot.robot_id}: {robot.mjcf_candidates}")
         assets, palm, acts = _build_fallback_hand_elements(robot, hand_pose)
@@ -377,6 +379,28 @@ def _load_robot_elements(
 
     actuators: list[ET.Element] = []
     act_el = root.find("actuator")
+    if robot.floating_wrist:
+        # Servo targets are displacements in the initial mount frame, followed
+        # by intrinsic XYZ rotations. The fingers retain their vendor drives.
+        for asset in assets:
+            if asset.tag == "material":
+                asset.attrib.pop("specular", None)
+                asset.attrib.pop("shininess", None)
+        for body in palm_body.iter("body"):
+            body.set("gravcomp", "1")
+        for geom in palm_body.iter("geom"):
+            if geom.get("group") == "2":
+                geom.set("rgba", "0 0 0 0")
+                geom.set("solref", "0.004 1")
+        for i, name in enumerate(robot.joint_names[:6]):
+            slide = i < 3
+            axis = ("1 0 0", "0 1 0", "0 0 1")[i % 3]
+            limits = "-0.5 0.5" if slide else "-6.28 6.28"
+            ET.SubElement(palm_body, "joint", name=name, type="slide" if slide else "hinge",
+                          axis=axis, range=limits, armature="0.2" if slide else "0.01")
+            actuators.append(ET.Element("position",
+                          name=name, joint=name, ctrlrange=limits,
+                          kp="6000" if slide else "100", kv="130" if slide else "2.5"))
     if act_el is not None:
         for a in list(act_el):
             actuators.append(copy.deepcopy(a))
@@ -599,6 +623,9 @@ def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]
     if hinge := obj.hinge:
         if obj.vertical_slide:
             raise ValueError("A hinged object cannot have a vertical guide")
+        if hinge.lead_m_per_turn:
+            ET.SubElement(body, "joint", name=f"{obj.name}_advance", type="slide",
+                          axis=_fmt_vec(hinge.axis))
         ET.SubElement(
             body,
             "joint",
@@ -653,7 +680,7 @@ def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]
                 # Avoid tunnelling through thin features during tool impacts.
                 geom.set("solref", f"{part.contact_time_s} 1")
                 geom.set("priority", "1")
-            if part.shape == "mesh":
+            if part.shape in ("mesh", "sdf"):
                 if not part.mesh_path:
                     raise ValueError(f"Missing mesh path for {name}")
                 path = REPO_ROOT / part.mesh_path
@@ -705,6 +732,18 @@ def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]
         )
 
     return assets, body
+
+
+def add_screw_constraints(root: ET.Element, objects: list[ObjectSpec]) -> None:
+    """Couple actual axial travel to hinge rotation in both the live scene and previews."""
+    screws = [o for o in objects if o.hinge and o.hinge.lead_m_per_turn]
+    if screws:
+        equality = ET.SubElement(root, "equality")
+        for obj in screws:
+            lead = obj.hinge.lead_m_per_turn / (2 * np.pi)
+            ET.SubElement(equality, "joint", joint1=f"{obj.name}_advance",
+                          joint2=f"{obj.name}_hinge", polycoef=f"0 {lead} 0 0 0",
+                          solref="0.004 1")
 
 
 def compose_scene_mjcf(
@@ -781,6 +820,8 @@ def compose_scene_mjcf(
 
     if len(contacts):
         mj.append(contacts)
+
+    add_screw_constraints(mj, scene_spec.objects)
 
     for a in robot_acts:
         act_el.append(a)
