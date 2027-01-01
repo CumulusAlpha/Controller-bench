@@ -34,7 +34,7 @@ class ScriptPolicy(KitchenPolicy):
         start = [x - 0.09, y - 0.13, 0.070, 0.20, *rest]
         yield from move(q, joints(start), 85)
 
-        hold = [-0.098, 0.045 - 0.13, 0.070, 1.0]
+        hold = [-0.098, 0.045 - 0.13, 0.070, 1.03]
         work = [0.056, -0.14, 0.01]
         released = [*hold, 0.067, -0.14, 0.015, 0.16, 0.3, 0.25, 0.1, 0.21]
         close_fingers = [0.12, 0.32, 0.3, 0.22, 0.52]

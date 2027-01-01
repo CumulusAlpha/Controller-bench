@@ -4,7 +4,7 @@
 
 ## 安装和可达性
 
-桌面为 Z = 0，距地面 824 mm。工作台宽 1.4 m、深 0.9 m，前沿 Y = −0.165 m。两座独立立柱在桌前。接水任务的安装面坐标为 (±0.410, −0.780, −0.200) m，其他三项为 (±0.410, −0.320, −0.200) m。机械臂朝 +Y 方向操作。
+桌面为 Z = 0，距地面 824 mm。工作台宽 1.4 m、深 0.9 m，前沿 Y = −0.165 m。两座独立立柱在桌前。UR5e 接水任务的安装面坐标为 (±0.310, −0.680, −0.100) m，其他三项为 (±0.410, −0.320, −0.200) m。其他型号按[双臂底座配置](search_arm_base.md)选择位置。机械臂朝 +Y 方向操作。
 
 只测接近时，在仓库根目录执行以下命令。可选 `--task pan_stirring` 单独运行，或加 `--no-video` 省略视频。
 
@@ -20,7 +20,7 @@ out=$(mktemp -d runs/kitchen_reach_7_XXXXXX)
 | pot_transport | 双把手、落锅区上方 | 2 | 49.22 mm | 1.05 mm |
 | bottle_scanning | 瓶颈和扫码枪、扫码区 | 2 | 49.23 mm | 0.62 mm |
 | pan_stirring | 锅柄和直柄锅铲、搅拌圆周四个方位的握持点 | 5 | 49.34 mm | 0.49 mm |
-| water_filling | 杯壁和十字手轮、对准时的杯壁和十字手轮 | 2 | 46.28 mm | 46.28 mm |
+| water_filling | 杯壁和十字手轮、对准时的杯壁和十字手轮 | 2 | 46.25 mm | 46.25 mm |
 
 旧版任务的 Motrix 记录在 `runs/kitchen_reach_7_1ImtCd/reach.json`。11 组均到达，两臂与桌面接触的采样步均为空。该结果不推断其他 seed、连续空间或任务完成率。
 
@@ -53,6 +53,10 @@ out=$(mktemp -d runs/water_filling_7_XXXXXX)
 
 [脚本策略](../src/controller_bench/tasks/water_filling_policy.py) 从公开初态确定接近点，左掌朝向杯壁（+X），右掌朝向手轮正面（−X），两侧拇指朝上（+Z）。左手包住杯子沿桌面移动，右臂到位后保持关节目标不变，食指屈曲拨动上辐杆开阀。等待接水后右腕换位，中指随手腕下移按压后侧辐杆关阀。手指分工和手掌朝向用于脚本验证，功能判据允许右手任意手指操作。脚本使用固定的开阀动作和等待时间。实测后端为 Motrix，粒子计算使用 Warp 1.20.1 和 RTX 5080。seed 7、31、153 的初始 Y 分别约 60.94、59.07、64.96 mm，均完成接水，未验证其他流量、摩擦系数或 CPU 粒子性能。
 
+本地验证目录为 `runs/dual_search_tWiMxM/`。UR5e 在 seed 7 第 528 步（10.56 s）通过，杯内 150.03 mL，洒出 0 mL，得分 100。完整报告为 `hold/seed7/result.json`、`hold/seed31/result.json`、`hold/seed153/result.json`。620 步静置反例在 `idle/result.json`。三个型号的两步 WaitProbe 检查在 `cli/<arm>/idle/eval_report.json`，均超时且无缺测。接近探针在 `probe/water_filling/reach/reach.json`。
+
+双臂和立柱共同读取所选布局。接水视频的 `--robot` 模式同步显示整机与手部特写。三种机械臂在 Motrix 上分别验证了双手的四个静态参考位姿，记录在 `motrix.json`。完整接水脚本适用于 UR5e + Wuji2。
+
 训练建议先在手轮附近练习指定开度和回零，保留手指自由度和少量腕部平移，再加入接近、持杯和流量扰动。当前 STATE 提供手指关节、指尖与阀体位姿和速度，可从阀体朝向求开度。杯内粒子数与水量只供评测使用。若要根据水位闭环关阀，需要额外的公开液面观测或带粒子渲染的相机输入。上述结果来自关节脚本，尚未训练 RL 策略。
 
 ## 直柄锅铲
@@ -82,6 +86,14 @@ out=$(mktemp -d runs/pot_transport_7_XXXXXX)
 ```bash
 out=$(mktemp -d runs/bottle_scanning_7_XXXXXX)
 .venv/bin/python draft_scripts/run_bottle_scanning_demo.py --seed 7 --output-dir "$out"
+```
+
+重绘已有记录的示例
+
+```bash
+run=runs/dual_search_tWiMxM
+.venv/bin/python draft_scripts/render_kitchen.py "$run/hold/seed7"
+.venv/bin/python draft_scripts/render_kitchen.py "$run/probe/water_filling/reach" --reach
 ```
 
 模型和道具可用 `draft_scripts/build_kitchen.py` 重建。渲染需 MuJoCo、Pillow、imageio、imageio-ffmpeg 和 Noto Sans CJK。各插件另提供 `draft_scripts/run_<task_id>_demo.py`，参数为 `--seed`、`--output-dir`、`--no-video` 和可选 `--idle`。该入口生成新的完整轨迹，独立于可达性探针。运行 `.venv/bin/python -m pytest -q tests/test_kitchen_tasks.py` 检查场景、合成状态判据、Motrix 接近动作和开阀接水过程。

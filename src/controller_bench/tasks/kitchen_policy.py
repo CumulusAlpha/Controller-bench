@@ -3,13 +3,13 @@
 import numpy as np
 
 from controller_bench.adapters.controller_api import S0Controller
-from controller_bench.core.registry import load_robot_config
+from controller_bench.core.registry import load_dual_base, load_robot_config
 from controller_bench.core.taxonomy import (
     ControllerManifest,
     GeneralistLevel,
     ObsModality,
 )
-from controller_bench.core.types import ActionCmd
+from controller_bench.core.types import ActionCmd, DualBase
 from controller_bench.tasks.kitchen import BASE_Z
 from controller_bench.tasks.shape_placement_policy import point
 
@@ -43,6 +43,15 @@ class KitchenPolicy(S0Controller):
             raise ValueError("Unsupported skill or robot")
         if schema and schema["modes"]["absolute_qpos"]["names"] != robot.joint_names:
             raise ValueError("Unexpected actuator order")
+        layout = (
+            DualBase.model_validate(schema["dual_base"])
+            if schema and "dual_base" in schema
+            else load_dual_base(robot.robot_id, self.skill)
+        )
+        if layout:
+            self.rig = self.rig.placed(layout)
+        else:
+            self.rig.base_z_m = BASE_Z
         self.motion = None
 
     def joints(self, handles, close=1):
@@ -54,7 +63,7 @@ class KitchenPolicy(S0Controller):
                 self.rig.base_xy(side),
                 x - s * 0.008,
                 y + self.dy,
-                z - self.dz - BASE_Z,
+                z - self.dz - self.rig.base_z_m,
                 hand=chain.hand_id,
             )
             q.extend(arm[: len(chain.arm_joint_names)])

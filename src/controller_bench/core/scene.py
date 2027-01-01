@@ -733,8 +733,15 @@ def compose_scene_mjcf(
     )
 
     contacts = ET.Element("contact")
+    base_pose = scene_spec.initial_robot_base_pose
+    if scene_spec.dual_base is not None:
+        if robot.bimanual is None or base_pose is not None:
+            raise ValueError("dual_base requires a bimanual scene without a separate root pose")
+        rig = robot.bimanual.placed(scene_spec.dual_base)
+        robot = robot.model_copy(update={"bimanual": rig})
+        base_pose = Pose6D(pos=[0, 0, rig.base_z_m])
     robot_assets, palm_body, robot_acts, robot_defaults = _load_robot_elements(
-        robot, scene_spec.initial_hand_pose, scene_spec.initial_robot_base_pose, contacts=contacts
+        robot, scene_spec.initial_hand_pose, base_pose, contacts=contacts
     )
     if scene_spec.arm_home_xy is not None and (
         robot.mount is None or scene_spec.initial_robot_base_pose is not None

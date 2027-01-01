@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 import yaml
 
-from .types import ArmPosture, BimanualConfig, HandConfig, RobotConfig
+from .types import ArmPosture, BimanualConfig, DualBase, HandConfig, RobotConfig
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -182,6 +183,19 @@ def _bimanual_robot(robot_id: str, rig: BimanualConfig) -> RobotConfig:
         num_actuated_joints=len(names),
         fingertip_bodies=tips,
     )
+
+
+def load_dual_base(robot_id: str, task_id: str, directory: Path | None = None) -> DualBase | None:
+    """Resolve a task layout at preparation time. Replay uses the serialized scene."""
+    if not robot_id.replace("_", "").replace("-", "").isalnum():
+        raise ValueError(f"Invalid robot ID: {robot_id!r}")
+    path = (directory or REPO_ROOT / "configs/dual") / f"{robot_id.removeprefix('dual_')}.yaml"
+    if not path.exists():
+        return None
+    layouts = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(layouts, dict):
+        raise TypeError(f"Expected a task mapping in {path}")
+    return DualBase.model_validate(layouts[task_id]) if task_id in layouts else None
 
 
 def load_sim_config(sim_name: str = "unilab_motrix", config_dir: Path | None = None) -> dict[str, Any]:

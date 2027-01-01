@@ -6,7 +6,7 @@ import math
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, Field, FiniteFloat, field_validator
+from pydantic import BaseModel, Field, FiniteFloat, field_validator, model_validator
 
 from .taxonomy import SplitTag, TrackId
 
@@ -238,13 +238,36 @@ class RobotConfig(BaseModel):
     bimanual: BimanualConfig | None = None
 
 
+class DualBase(BaseModel, extra="forbid", frozen=True):
+    """World positions of two level, symmetric bases in metres."""
+
+    left: tuple[FiniteFloat, FiniteFloat, FiniteFloat]
+    right: tuple[FiniteFloat, FiniteFloat, FiniteFloat]
+
+    @model_validator(mode="after")
+    def validate_symmetry(self):
+        x, y, z = self.right
+        if x <= 0 or self.left != (-x, y, z):
+            raise ValueError("Expected mirror-symmetric bases with identical Y and Z")
+        return self
+
+    @property
+    def spacing(self) -> float:
+        return 2 * self.right[0]
+
+
 class BimanualConfig(BaseModel):
     """Two mounted chains. Their origins are symmetric about the rig's Y axis."""
 
     base_spacing_m: FiniteFloat = Field(gt=0)
     base_y_m: FiniteFloat
+    base_z_m: FiniteFloat = 0.0
     left: RobotConfig
     right: RobotConfig
+
+    def placed(self, layout: DualBase) -> BimanualConfig:
+        _, y, z = layout.right
+        return self.model_copy(update={"base_spacing_m": layout.spacing, "base_y_m": y, "base_z_m": z})
 
     def base_xy(self, side: Literal["left", "right"]) -> tuple[float, float]:
         sign = -1 if side == "left" else 1
@@ -263,6 +286,7 @@ class SceneSpec(BaseModel):
     )
     initial_robot_qpos: list[float] | None = None
     initial_robot_base_pose: Pose6D | None = None
+    dual_base: DualBase | None = None
     arm_home_xy: tuple[float, float] | None = None
 
 

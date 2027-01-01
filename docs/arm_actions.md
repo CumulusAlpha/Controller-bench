@@ -63,6 +63,8 @@ Wuji Hand 2.2 的左右手来自 wuji-description 的 hand2_2，挂载时可通�
 同一组合 ID 可以用于三种模式，例如 `SceneSpec(robot_id="ur5e_sharpa", hand_mode="bimanual")`。
 直接读取时用 `load_robot_config("ur5e_sharpa", hand_mode="bimanual")`。旧数据中的 `dual_` 前缀仍可读取。
 
+[按手腕位姿搜索双臂底座](search_arm_base.md) 可为不同任务分别保存布局。配置了 `SceneSpec.dual_base` 的场景使用已保存的两侧世界坐标，不能同时设置 `initial_robot_base_pose`。下面说明默认安装方式。
+
 每个型号的 `configs/arms/<arm>.yaml` 包含 `single_right`、`single_left`、`bimanual`。
 每侧用 `base_yaw_rad` 和 `default_qpos` 设置底座偏航和关节角。
 UR5e 双臂通过 YAML 锚点复用左右单臂姿态，底座相距 0.82 m。

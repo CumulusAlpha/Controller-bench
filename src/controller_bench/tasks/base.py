@@ -7,9 +7,9 @@ from math import isfinite
 from typing import TYPE_CHECKING
 
 from ..core.base_env import BaseTaskEnv
-from ..core.registry import GLOBAL_REGISTRY
+from ..core.registry import GLOBAL_REGISTRY, load_dual_base
 from ..core.taxonomy import TrackId
-from ..core.types import EpisodeSpec, FullSimState, Pose6D
+from ..core.types import EpisodeSpec, FullSimState, Pose6D, RobotConfig, SceneSpec
 
 if TYPE_CHECKING:
     from ..runtime.base import CapabilityManager
@@ -42,6 +42,12 @@ class BaseTask(ABC):
         self, track: TrackId, *, seed: int = 0, demo_video_path: str | None = None
     ) -> EpisodeSpec:
         """Materialize one reproducible scene, evaluation goals and private checker settings."""
+
+    def configure_bimanual(self, scene: SceneSpec, robot: RobotConfig) -> None:
+        """Resolve the selected assembly before serializing the episode."""
+        scene.dual_base = load_dual_base(robot.robot_id, self.task_id)
+        if scene.dual_base is not None:
+            scene.initial_robot_base_pose = None
 
     def extract_signals(self, state: FullSimState, env: BaseTaskEnv) -> dict[str, float | bool]:
         episode = env.episode

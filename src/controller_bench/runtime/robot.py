@@ -71,7 +71,10 @@ class RobotManager(BaseManager):
                 "units": ["m"] * 3 + ["unitless"] * 6 + ["rad"] * len(self.hand),
             }
             modes.update(absolute_eef_pose=eef, delta_eef_pose=eef)
+        scene = getattr(self.runtime.env.sim, "scene_spec", None)
+        layout = getattr(scene, "dual_base", None)
         return {
+            **({"dual_base": layout.model_dump(mode="json")} if layout else {}),
             "arm_joint_names": list(self.arm_names),
             "hand_joint_names": list(self.hand_names),
             "modes": modes,

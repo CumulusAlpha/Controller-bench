@@ -28,12 +28,17 @@ def test_front_mount_and_replay(cls):
     ep = task.build_episode(TRACK, seed=7)
     assert EpisodeSpec.model_validate_json(ep.model_dump_json()) == task.build_episode(TRACK, seed=7)
     assert ep.scene.objects != task.build_episode(TRACK, seed=8).scene.objects
-    y_offset = -0.46 if cls is WaterFillingTask else 0.0
-    assert ep.scene.initial_robot_base_pose.pos == pytest.approx([0, y_offset, -0.2])
+    layout = ep.scene.dual_base
+    assert layout.left[0] == -layout.right[0]
+    assert layout.left[1:] == layout.right[1:]
+    if cls is not WaterFillingTask:
+        assert layout.right == pytest.approx([0.41, -0.32, -0.20])
     bg = ep.scene.background
     for side in ("left", "right"):
         foot = next(g for g in bg.static_props if g["name"] == side + "_foot")
-        assert foot["pos"][1] == pytest.approx(-0.32 + y_offset)
+        assert foot["pos"][:2] == pytest.approx(getattr(layout, side)[:2])
+        flange = next(g for g in bg.static_props if g["name"] == side + "_flange")
+        assert flange["pos"][2] + flange["size"][1] == pytest.approx(layout.right[2])
         assert foot["pos"][1] + foot["size"][0] < bg.table_center_xy[1] - bg.table_size_xy[1] / 2
 
 

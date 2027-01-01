@@ -48,8 +48,8 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
                 raise ValueError("Task returned a mismatched track or duplicate episode ID")
             if any(goal.skill not in task.available_skills for goal in episode.goals):
                 raise ValueError(f"Undeclared evaluation goal skill for task {task_id!r}")
+            scene = episode.scene
             if arm is not None or hand is not None or hand_xy is not None:
-                scene = episode.scene
                 original = load_robot_config(scene.robot_id, hand_mode=scene.hand_mode)
                 if not original.arm_id or any(g.target_robot_qpos is not None for g in episode.goals):
                     raise ValueError("Arm selection requires a mounted arm task with Cartesian goals")
@@ -63,6 +63,7 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
                 if config.bimanual:
                     if hand_xy is not None:
                         raise ValueError("Dual arm placement uses the rig base pose and spacing")
+                    task.configure_bimanual(scene, config)
                 else:
                     xy = hand_xy if hand_xy is not None else config.home_xy
                     if not config.mount or xy is None or len(xy) != 2 or not all(map(isfinite, xy)):
@@ -70,6 +71,8 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
                     scene.initial_robot_base_pose = None
                     scene.arm_home_xy = xy
                     episode.episode_id += f"_{xy[0]}_{xy[1]}"
+            elif scene.hand_mode == "bimanual" and scene.dual_base is None:
+                task.configure_bimanual(scene, load_robot_config(scene.robot_id, hand_mode="bimanual"))
             seen.add(episode.episode_id)
             episode.metadata.update(task_id=task_id, seed=current)
             SceneManager().configure(episode)

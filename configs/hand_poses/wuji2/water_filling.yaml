@@ -1,0 +1,14 @@
+# World-frame l_wrist / r_wrist, metres and WXYZ. The two wrists have
+# mirrored palm normals. The first pair is the main operating pose.
+operate:
+  left:  [-0.098, -0.0565, 0.073, 0.5, 0.5, -0.5, 0.5]
+  right: [ 0.236, -0.0665, 0.132, 0.5, 0.5, -0.5, 0.5]
+grasp:
+  left:  [-0.228, -0.0405, 0.085, 0.5, 0.5, -0.5, 0.5]
+  right: [ 0.265, -0.0665, 0.132, 0.5, 0.5, -0.5, 0.5]
+close:
+  left:  [-0.098, -0.0565, 0.073, 0.5, 0.5, -0.5, 0.5]
+  right: [ 0.213, -0.0615, 0.107, 0.5, 0.5, -0.5, 0.5]
+ready:
+  left:  [-0.290, -0.0415, 0.143, 0.5, 0.5, -0.5, 0.5]
+  right: [ 0.300, -0.0415, 0.163, 0.5, 0.5, -0.5, 0.5]

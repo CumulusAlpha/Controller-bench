@@ -146,6 +146,7 @@ def load(out):
     for g in world.find("body[@name='dual_base']").iter("geom"):
         if (
             g.get("group") == "3"
+            or g.get("class", "").endswith("_collision")
             or ("wuji2:" in g.get("mesh", "") and g.get("group") != "1")
         ):
             g.set("group", "3")

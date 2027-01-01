@@ -1,9 +1,9 @@
 """Joint-space S0 for the flush sorter. Hook a finger through each centre bore and slide."""
 
-from functools import partial
 from math import acos, atan2, cos, pi, sin, sqrt
 
 import numpy as np
+
 from controller_bench.adapters.controller_api import S0Controller
 from controller_bench.core.registry import load_robot_config
 from controller_bench.core.taxonomy import (
@@ -11,8 +11,8 @@ from controller_bench.core.taxonomy import (
     GeneralistLevel,
     ObsModality,
 )
-from controller_bench.core.types import ActionCmd
-from controller_bench.tasks.shape_placement import ROBOT
+from controller_bench.core.types import ActionCmd, DualBase
+from controller_bench.tasks.shape_placement import ROBOT, TABLE_Z
 
 
 def point(side, base_xy, x, y, z, *, hand):
@@ -72,6 +72,10 @@ class ScriptPolicy(S0Controller):
             raise ValueError("Expected the bimanual shape placement task")
         if list(names) != robot.joint_names:
             raise ValueError("Unexpected bimanual actuator order")
+        if schema and "dual_base" in schema:
+            self.rig = self.rig.placed(DualBase.model_validate(schema["dual_base"]))
+        else:
+            self.rig.base_z_m = TABLE_Z
         self.width = self.rig.left.num_actuated_joints
         self.arms = None
 
@@ -79,7 +83,9 @@ class ScriptPolicy(S0Controller):
         s = 2 * i - 1
         base_xy = self.rig.base_xy("left" if i == 0 else "right")
         hand = self.rig.left.hand_id if i == 0 else self.rig.right.hand_id
-        target = partial(point, s, base_xy, hand=hand)
+
+        def target(x, y, z):
+            return point(s, base_xy, x, y, z + (TABLE_Z - self.rig.base_z_m), hand=hand)
 
         def move(a, b, n):
             for t in np.linspace(0, 1, n + 1)[1:]:

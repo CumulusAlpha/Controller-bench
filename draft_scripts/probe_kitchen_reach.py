@@ -53,7 +53,7 @@ def probe(name, out, seed):
     path = builder.save_dataset(builder.build(task_id=name, seed=seed), out / "dataset.json")
     ep = builder.load_dataset(path)[1][0]
     env = BaseTaskEnv(backend_type="motrix")
-    base = np.array(ep.scene.initial_robot_base_pose.pos)
+    base = np.array([0, 0, ep.scene.dual_base.right[2]])
     trace = []
     stations = []
     try:

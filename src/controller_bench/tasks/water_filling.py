@@ -6,7 +6,6 @@ from typing import ClassVar
 import numpy as np
 
 from controller_bench.core.registry import (
-    load_robot_config,
     register_functional_checker,
 )
 from controller_bench.core.types import PassiveHinge
@@ -15,7 +14,7 @@ from controller_bench.tasks import register_task
 from controller_bench.tasks.kitchen import (
     CLEAR,
     GRAPHITE,
-    BASE_Z,
+    ROBOT,
     STEEL,
     TEAL,
     KitchenTask,
@@ -33,7 +32,6 @@ RADIUS, HEIGHT, WALL, BOTTOM = 0.0285, 0.120, 0.003, 0.004
 TARGET_ML = 150.0
 
 
-BASE_Y_OFFSET = -0.46
 THUMB_UP = [-0.30, -0.433, -0.156, 0.0]
 
 
@@ -45,8 +43,8 @@ def side_arm(rig, side, x, y, z):
     """
     s = -1 if side == "left" else 1
     bx, by = rig.base_xy(side)
-    dx, dy = x - bx, y - (by + BASE_Y_OFFSET) - 0.1
-    dz = z - BASE_Z + 0.1 - 0.163
+    dx, dy = x - bx, y - by - 0.1
+    dz = z - rig.base_z_m + 0.1 - 0.163
     r = s * sqrt(dx * dx + dy * dy - 0.134**2)
     yaw = atan2(dy, dx) - atan2(0.134, r)
     elbow = s * acos((r * r + dz * dz - 0.425**2 - 0.392**2) / (2 * 0.425 * 0.392))
@@ -264,7 +262,6 @@ class WaterFillingTask(KitchenTask):
     )
     failures = ("excess_spill", "overfill")
     budget = 620
-    base_y_offset = BASE_Y_OFFSET
     contact_digits: ClassVar[dict[str, int]] = {"left": 2, "right": 1}
     instruction = (
         "Hold the glass under the spout with your left hand. With your right hand, turn the "
@@ -273,11 +270,10 @@ class WaterFillingTask(KitchenTask):
         "left palm toward the glass and your right palm toward the wheel, with both thumbs up."
     )
 
-    def build_episode(self, track, *, seed=0, demo_video_path=None):
-        ep = super().build_episode(track, seed=seed, demo_video_path=demo_video_path)
-        rig = load_robot_config(ep.scene.robot_id, hand_mode=ep.scene.hand_mode).bimanual
-        ep.scene.initial_robot_qpos = initial_joints(rig)
-        return ep
+    def configure_bimanual(self, scene, robot):
+        super().configure_bimanual(scene, robot)
+        if robot.robot_id == ROBOT:
+            scene.initial_robot_qpos = initial_joints(robot.bimanual.placed(scene.dual_base))
 
     def layout(self, rng):
         cup = glass([-0.18, 0.062 + rng.uniform(-0.003, 0.003), 0.0002])

@@ -14,6 +14,7 @@ from controller_bench.core.scene import WORKBENCH_HEIGHT_M
 from controller_bench.core.taxonomy import TrackId
 from controller_bench.core.types import (
     BackgroundSpec,
+    DualBase,
     EpisodeSpec,
     GoalSpec,
     ObjectPart,
@@ -45,13 +46,12 @@ def prop(name, pos, size, rgba, shape="box", visual=False):
     }
 
 
-def set_pedestals(bg, rig, base_y_offset):
-    props = bg.static_props
-    radius = rig.left.base_radius_m
+def set_pedestals(bg, layout, radius):
+    """Rebuild both supports when a different assembly or placement is selected."""
+    names = {f"{side}_{key}" for side in ("left", "right") for key in ("foot", "post", "flange")}
+    props = [g for g in bg.static_props if g["name"] not in names]
     for side in ("left", "right"):
-        x, y = rig.base_xy(side)
-        y += base_y_offset
-        z = BASE_Z
+        x, y, z = getattr(layout, side)
         h = WORKBENCH_HEIGHT_M
         if z + h <= 0.072:
             raise ValueError("Base is below the pedestal mounting range")
@@ -243,7 +243,14 @@ class KitchenTask(BaseTask):
     hold_steps = 26
     budget = 550
 
-    base_y_offset = 0.0
+    def configure_bimanual(self, scene, robot):
+        super().configure_bimanual(scene, robot)
+        rig = robot.bimanual
+        if scene.dual_base is None:
+            scene.dual_base = DualBase(
+                left=(*rig.base_xy("left"), BASE_Z), right=(*rig.base_xy("right"), BASE_Z)
+            )
+        set_pedestals(scene.background, scene.dual_base, rig.left.base_radius_m)
 
     def build_episode(self, track, *, seed=0, demo_video_path=None):
         if track not in self.tracks:
@@ -264,15 +271,8 @@ class KitchenTask(BaseTask):
             rot_tol_rad=0.09,
             max_steps=self.budget,
         )
-        rig = load_robot_config(ROBOT, hand_mode="bimanual").bimanual
-        set_pedestals(background, rig, self.base_y_offset)
-        scene = SceneSpec(
-            robot_id=ROBOT,
-            hand_mode="bimanual",
-            background=background,
-            objects=objects,
-            initial_robot_base_pose=Pose6D(pos=[0, self.base_y_offset, BASE_Z]),
-        )
+        scene = SceneSpec(robot_id=ROBOT, hand_mode="bimanual", background=background, objects=objects)
+        self.configure_bimanual(scene, load_robot_config(ROBOT, hand_mode="bimanual"))
         return EpisodeSpec(
             episode_id=f"{track.value}_{self.task_id}_{seed}",
             track=track,
