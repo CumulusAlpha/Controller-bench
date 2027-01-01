@@ -45,7 +45,10 @@ done
 | --- | --- | --- |
 | `ur5e_wuji2` | `wrist_3_link` 的 +Y 方向 0.100 | 26 |
 | `kuka_iiwa_14_wuji2` | `link7` 的 +Z 方向 0.045，取自 attachment_site | 27 |
+| `kuka_iiwa_14_sharpa` | `link7` 的 +Z 方向 0.095，左手绕 Z 轴 −75°，右手 +75° | 29 |
 | `flexiv_rizon4_wuji2` | `link7` 的 +Z 方向 0.081，取自模型端面 | 27 |
+
+KUKA + Sharpa 左手安装变换取自 SimToolReal 的 `iiwa14_left_sharpa_adjusted_restricted.urdf`，右手采用镜像安装。旧数据若依赖原来的 45 mm 安装距离，需要重新生成并验证初态。
 
 新增机械臂时，在臂 MJCF 中使用显式局部铰链轴和 WXYZ 旋转，底座原点在安装面。
 校准该臂的默认关节角及对应安装旋转后，运行 `tests/test_arm_alignment.py` 的同类检查。

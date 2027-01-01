@@ -63,6 +63,7 @@ def prepare(track: TrackId) -> None:
                         help="Omit a seed from the requested range (repeatable)")
     parser.add_argument("--arm", help="Arm config ID, e.g. ur5e, kuka_iiwa_14 or flexiv_rizon4")
     parser.add_argument("--hand", help="Hand config ID (defaults to the task's mounted hand)")
+    parser.add_argument("--hand-side", choices=["left", "right"])
     parser.add_argument("--hand-xy", type=float, nargs=2, metavar=("X", "Y"),
                         help="Home wrist XY in world metres. The base stays on the table.")
     parser.add_argument("--output-dir", type=Path, default=_dataset_dir(track))
@@ -82,6 +83,7 @@ def prepare(track: TrackId) -> None:
             skip_seeds=args.skip_seed,
             arm=args.arm,
             hand=args.hand,
+            hand_side=args.hand_side,
             hand_xy=tuple(args.hand_xy) if args.hand_xy else None,
             demo_video_path=str(video.resolve()) if video else None,
         )
@@ -123,9 +125,12 @@ def evaluate(track: TrackId) -> None:
         help="Override the backend from configs/sim/unilab_motrix.yaml",
     )
     parser.add_argument("--max-episodes", type=int)
+    parser.add_argument(
+        "--physics-hz", type=int, help="Override physics rate, retaining the task evaluation clock"
+    )
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--closed-loop", action="store_true", help="Enable periodic Agent feedback windows")
-    parser.add_argument("--feedback-interval", type=int, help="Control steps between feedback windows")
+    parser.add_argument("--feedback-interval", type=int, help="Evaluation samples between feedback windows")
     parser.add_argument("--single-pass", action="store_true", help="Require one instrumented planning request")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "runs" / track.value)
     args = _parse(parser, track)
@@ -182,6 +187,7 @@ def evaluate(track: TrackId) -> None:
             controller,
             agent=agent,
             backend_type=args.backend,
+            physics_hz=args.physics_hz,
             max_steps=args.max_steps,
             closed_loop=args.closed_loop,
             feedback_interval=args.feedback_interval,

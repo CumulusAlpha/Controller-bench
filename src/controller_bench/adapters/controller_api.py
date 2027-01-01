@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import os
 import socket
-import threading
 from abc import ABC, abstractmethod
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+from cbench_worker import S0SocketServer as WorkerServer
 
 from ..core.taxonomy import ControllerManifest, GeneralistLevel, GoalType, ObsModality
 from ..core.types import ActionCmd, ObsPacket
@@ -112,13 +113,23 @@ class SocketS0Controller(S0Controller):
     def __init__(self, socket_path: str | Path, *, timeout_s: float = 30.0) -> None:
         self.socket_path = str(socket_path)
         self._sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self._sock.settimeout(timeout_s)
-        self._sock.connect(self.socket_path)
-        send_message(self._sock, {"type": "hello", "protocol": PROTOCOL_VERSION})
-        reply = recv_message(self._sock)
-        if reply.get("type") != "manifest":
-            raise RuntimeError(f"Expected manifest reply from S0 worker, got: {reply}")
-        self._manifest = ControllerManifest.model_validate(reply["manifest"])
+        try:
+            self._sock.settimeout(timeout_s)
+            self._sock.connect(self.socket_path)
+            send_message(self._sock, {"type": "hello", "protocol": PROTOCOL_VERSION})
+            reply = recv_message(self._sock)
+            if reply.get("type") != "manifest":
+                raise RuntimeError(
+                    f"Expected manifest reply from S0 worker, got: {reply}"
+                )
+            if reply.get("protocol", PROTOCOL_VERSION) != PROTOCOL_VERSION:
+                raise RuntimeError(
+                    f"Unsupported worker protocol: {reply['protocol']!r}"
+                )
+            self._manifest = ControllerManifest.model_validate(reply["manifest"])
+        except BaseException:
+            self._sock.close()
+            raise
 
     @property
     def manifest(self) -> ControllerManifest:
@@ -138,97 +149,22 @@ class SocketS0Controller(S0Controller):
         return ActionCmd.model_validate(reply["action"])
 
     def close(self) -> None:
-        try:
+        with suppress(OSError):
             send_message(self._sock, {"type": "close"})
-        except Exception:
-            pass
-        try:
+        with suppress(OSError):
             self._sock.close()
-        except Exception:
-            pass
 
 
-class S0SocketServer:
-    """Unix socket server wrapper to expose any `S0Controller` out-of-process."""
+class S0SocketServer(WorkerServer):
+    """Keep the typed S0Controller API on top of the standalone dictionary server."""
 
-    def __init__(self, controller: S0Controller, socket_path: str | Path) -> None:
-        self.controller = controller
-        self.socket_path = str(socket_path)
-        self._stop_event = threading.Event()
-        self._server_sock: socket.socket | None = None
-        self._thread: threading.Thread | None = None
+    def _manifest(self) -> dict:
+        return self.controller.manifest.model_dump(mode="json")
 
-    def _serve_conn(self, conn: socket.socket) -> None:
-        with conn:
-            while not self._stop_event.is_set():
-                try:
-                    msg = recv_message(conn)
-                except EOFError:
-                    break
-                mtype = msg.get("type")
-                if mtype == "hello":
-                    send_message(
-                        conn,
-                        {
-                            "type": "manifest",
-                            "protocol": PROTOCOL_VERSION,
-                            "manifest": self.controller.manifest.model_dump(mode="json"),
-                        },
-                    )
-                elif mtype == "reset":
-                    self.controller.reset(msg.get("episode_meta", {}))
-                    send_message(conn, {"type": "ok"})
-                elif mtype == "act":
-                    obs = ObsPacket.model_validate(msg["obs"])
-                    cmd = self.controller.act(obs)
-                    send_message(conn, {"type": "action", "action": cmd.model_dump(mode="json")})
-                elif mtype == "close":
-                    break
-                else:
-                    send_message(conn, {"type": "error", "message": f"Unknown message type: {mtype}"})
-
-    def serve_forever(self) -> None:
-        if os.path.exists(self.socket_path):
-            os.unlink(self.socket_path)
-        Path(self.socket_path).parent.mkdir(parents=True, exist_ok=True)
-        self._server_sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self._server_sock.bind(self.socket_path)
-        self._server_sock.listen(4)
-        self._server_sock.settimeout(0.5)
-        while not self._stop_event.is_set():
-            try:
-                conn, _ = self._server_sock.accept()
-            except socket.timeout:
-                continue
-            except OSError:
-                break
-            self._serve_conn(conn)
-
-    def start_background(self) -> None:
-        self._thread = threading.Thread(target=self.serve_forever, daemon=True)
-        self._thread.start()
-        # Wait briefly until socket file appears
-        import time
-
-        for _ in range(50):
-            if os.path.exists(self.socket_path):
-                return
-            time.sleep(0.02)
-
-    def stop(self) -> None:
-        self._stop_event.set()
-        if self._server_sock is not None:
-            try:
-                self._server_sock.close()
-            except Exception:
-                pass
-        if self._thread is not None:
-            self._thread.join(timeout=2.0)
-        if os.path.exists(self.socket_path):
-            try:
-                os.unlink(self.socket_path)
-            except OSError:
-                pass
+    def _act(self, obs: dict) -> dict:
+        return self.controller.act(ObsPacket.model_validate(obs)).model_dump(
+            mode="json"
+        )
 
 
 def build_builtin_controller(name: str, socket_path: str | None = None) -> S0Controller:
@@ -238,4 +174,6 @@ def build_builtin_controller(name: str, socket_path: str | None = None) -> S0Con
         return HoldController()
     if name in {"reactive", "reactive_grasp", "baseline_reactive_grasp"}:
         return ReactiveGraspController()
-    raise ValueError(f"Unknown built-in controller {name!r}. Use hold, reactive, or --socket <unix.sock>.")
+    raise ValueError(
+        f"Unknown built-in controller {name!r}. Use hold, reactive, or --socket <unix.sock>."
+    )

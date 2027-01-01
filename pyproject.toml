@@ -40,7 +40,7 @@ dev = [
 cbench = "controller_bench.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/controller_bench", "tracks"]
+packages = ["src/controller_bench", "src/cbench_worker", "tracks"]
 
 [tool.uv]
 conflicts = [

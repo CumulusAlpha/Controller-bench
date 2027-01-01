@@ -2,7 +2,7 @@
 
 import shutil
 import xml.etree.ElementTree as ET
-from math import sqrt
+from math import cos, radians, sin, sqrt
 
 import pytest
 import yaml
@@ -23,6 +23,23 @@ from tracks.track4_language_atomic.tasks.mug_flipping.task import (
 
 ARMS = ["ur5e", "kuka_iiwa_14", "flexiv_rizon4"]
 PALM_DOWN = [0, 0, sqrt(0.5), -sqrt(0.5)]
+
+
+@pytest.mark.parametrize("side, yaw", [("left", -75), ("right", 75)])
+def test_kuka_sharpa_flange_matches_simtoolreal_and_mirror(side, yaw, tmp_path):
+    scene = SceneSpec(robot_id="kuka_iiwa_14_sharpa", hand_mode=f"single_{side}")
+    path, _ = compose_scene_mjcf(scene, tmp_path / "robot.xml")
+    root = ET.parse(path).find(
+        f".//body[@name='link7']/body[@name='sharpa:{side}_hand_C_MC']"
+    )
+    assert root is not None
+    assert list(map(float, root.attrib["pos"].split())) == pytest.approx(
+        [0, 0, 0.045 + 0.050]
+    )
+    half = radians(yaw) / 2
+    assert list(map(float, root.attrib["quat"].split())) == pytest.approx(
+        [cos(half), 0, 0, sin(half)]
+    )
 
 
 @pytest.mark.parametrize("hand, count", [("wuji2", 20), ("sharpa", 22)])

@@ -13,6 +13,7 @@ from ..core.base_env import BaseTaskEnv
 from ..core.types import ActionCmd, EpisodeSpec, FullSimState
 from ..tasks import BaseTask, get_task, list_tasks
 from .base import CapabilityManager
+from .control import ControlScheduler
 from .evaluation import EvaluationManager
 from .managers import (
     DescManager,
@@ -108,9 +109,16 @@ class TaskRuntime:
                 replacement=[g.model_dump(mode="json") for g in plan.goals],
             )
 
-    def step(self, task: BaseTask, state: FullSimState, action: ActionCmd) -> FullSimState:
-        """Apply one control command and evaluate the resulting physics sample exactly once."""
-        state = self.robot_manager.apply_action(action, state)
+    def step(
+        self, task: BaseTask, state: FullSimState, action: ActionCmd | ControlScheduler
+    ) -> FullSimState:
+        """Advance one task interval and score once, including in recorder subclasses."""
+        if isinstance(action, ControlScheduler):
+            state = action.advance(
+                state, lambda sample: self.observation_manager.observe(sample, action.controller)
+            )
+        else:
+            state = self.robot_manager.apply_action(action, state)
         signals = task.extract_signals(state, self.env)
         for manager in self.capability_managers.values():
             extra = manager.extract_signals(state)
@@ -137,7 +145,7 @@ class TaskRuntime:
 
         ``single_pass`` makes the independent first-pass condition explicit and
         suppresses all replanning. ``closed_loop`` enables optional feedback
-        windows every ``feedback_interval`` control steps.
+        windows every ``feedback_interval`` evaluation samples.
         """
         if not isinstance(agent, BaseAgent):
             raise TypeError("agent must be an explicit BaseAgent instance")
@@ -178,7 +186,7 @@ class TaskRuntime:
                 valid = False
                 agent.request_limit_exceeded = True
             steps = 0
-            action_modes: set[str] = set()
+            scheduler = ControlScheduler(self.robot_manager, controller)
             first_pass_request_count = agent.metrics.llm_calls
             verified = first_pass_request_count is not None
             limit_ok = first_pass_request_count == 1 and not agent.request_limit_exceeded
@@ -191,24 +199,10 @@ class TaskRuntime:
                 if evaluation.failure_reason is None:
                     evaluation.failure_reason = "invalid_plan"
             else:
-                meta = {
-                    "episode_id": episode.episode_id,
-                    "track": episode.track.value,
-                    "skill": plan.goal.skill,
-                    "split": episode.split.value,
-                    "robot_id": episode.scene.robot_id,
-                    "num_goals": len(plan.goals),
-                }
-                if self.robot_manager.arm or self.robot_manager.floating_wrist:
-                    meta["action_schema"] = self.robot_manager.action_schema()
-                controller.reset(meta)
+                scheduler.reset(episode, plan.goal.skill, len(plan.goals))
+
                 for steps in range(1, budget + 1):
-                    obs = self.observation_manager.observe(state, controller)
-                    action = controller.act(obs)
-                    action_modes.add(
-                        action.mode if action.wrist_pose_target is None else f"{action.mode}+wrist"
-                    )
-                    state = self.step(task, state, action)
+                    state = self.step(task, state, scheduler)
                     if evaluation.done:
                         break
                     if not plan.advance(state):
@@ -229,7 +223,9 @@ class TaskRuntime:
                 "track": episode.track.value,
                 "task_id": task.task_id,
                 "robot_id": episode.scene.robot_id,
-                "action_modes": sorted(action_modes),
+                "action_modes": sorted(scheduler.modes),
+                "timing": scheduler.report(),
+                "simulation_time_s": state.sim_time_s,
                 "seed": episode.metadata.get("seed", 0),
                 "agent": type(agent).__name__,
                 "api_valid": bool(valid),

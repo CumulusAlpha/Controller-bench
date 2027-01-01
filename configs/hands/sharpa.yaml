@@ -15,8 +15,9 @@ left:
       pos: [0, 0.1, 0]
       quat_wxyz: [-0.5, 0.5, 0.5, 0.5]
     kuka_iiwa_14:
-      pos: [0, 0, 0.045]
-      quat_wxyz: [1, 0, 0, 0]
+      # SimToolReal link7 to hand root: 45 + 50 mm, yaw 15 - 90 degrees.
+      pos: [0, 0, 0.095]
+      quat_wxyz: [0.7933533402912352, 0, 0, -0.6087614290087207]
     flexiv_rizon4:
       pos: [0, 0, 0.081]
       quat_wxyz: [0, 0, 0, 1]
@@ -59,8 +60,9 @@ right:
       pos: [0, 0.1, 0]
       quat_wxyz: [-0.5, 0.5, 0.5, 0.5]
     kuka_iiwa_14:
-      pos: [0, 0, 0.045]
-      quat_wxyz: [1, 0, 0, 0]
+      # Mirror the left mounting transform for the right hand.
+      pos: [0, 0, 0.095]
+      quat_wxyz: [0.7933533402912352, 0, 0, 0.6087614290087207]
     flexiv_rizon4:
       pos: [0, 0, 0.081]
       quat_wxyz: [0, 0, 0, 1]

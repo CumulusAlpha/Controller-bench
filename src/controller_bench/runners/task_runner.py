@@ -35,6 +35,7 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
         arm: str | None = None,
         hand: str | None = None,
         hand_xy: tuple[float, float] | None = None,
+        hand_side: str | None = None,
         demo_video_path: str | None = None,
     ) -> list[EpisodeSpec]:
         if task_id not in list_tasks(self.track_id):
@@ -49,7 +50,12 @@ class TaskDatasetBuilder(BaseDatasetBuilder):
             if any(goal.skill not in task.available_skills for goal in episode.goals):
                 raise ValueError(f"Undeclared evaluation goal skill for task {task_id!r}")
             scene = episode.scene
-            if arm is not None or hand is not None or hand_xy is not None:
+            if hand_side is not None:
+                if hand_side not in {"left", "right"} or scene.hand_mode == "bimanual":
+                    raise ValueError("hand_side requires a single arm and left or right")
+                scene.hand_mode = f"single_{hand_side}"
+                episode.episode_id += f"_{hand_side}"
+            if any(v is not None for v in (arm, hand, hand_xy, hand_side)):
                 original = load_robot_config(scene.robot_id, hand_mode=scene.hand_mode)
                 if not original.arm_id or any(g.target_robot_qpos is not None for g in episode.goals):
                     raise ValueError("Arm selection requires a mounted arm task with Cartesian goals")
@@ -105,6 +111,7 @@ class TaskEvaluator(BaseTrackEvaluator):
         *,
         agent: BaseAgent,
         backend_type: str | None = None,
+        physics_hz: int | None = None,
         max_steps: int | None = None,
         closed_loop: bool = False,
         feedback_interval: int | None = None,
@@ -115,7 +122,7 @@ class TaskEvaluator(BaseTrackEvaluator):
             raise TypeError("agent must be an explicit BaseAgent instance")
         if not episodes or any(ep.track != self.track_id for ep in episodes):
             raise ValueError(f"Expected a nonempty {self.track_id.value} dataset")
-        runtime = TaskRuntime(BaseTaskEnv(backend_type=backend_type))
+        runtime = TaskRuntime(BaseTaskEnv(backend_type=backend_type, physics_hz=physics_hz))
         results = []
         by_task = defaultdict(list)
         for episode in episodes:

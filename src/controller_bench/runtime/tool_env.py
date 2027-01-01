@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from ..core.types import ActionCmd, GoalSpec
+from .control import ControlScheduler
 from .robot import IKTargetError
 from .tool_camera import CameraUnavailable, render_rgb
 
@@ -48,6 +49,7 @@ class ToolEnvironment:
         self.budget = min(budget, runtime.scene_manager.episode.max_episode_steps)
         self.max_tool_steps = max_tool_steps
         self.state = runtime.scene_manager.initial_state
+        self.scheduler = ControlScheduler(runtime.robot_manager, controller) if mode == "s0" else None
         self.steps = 0
         self.action_modes: set[str] = set()
         if mode == "ik":
@@ -134,27 +136,22 @@ class ToolEnvironment:
         plan = self.runtime.plan_manager
         if not plan.goals:
             episode = self.runtime.scene_manager.episode
-            meta = {
-                "episode_id": episode.episode_id,
-                "track": episode.track.value,
-                "skill": goal.skill,
-                "split": episode.split.value,
-                "robot_id": episode.scene.robot_id,
-            }
-            if self.runtime.robot_manager.arm or self.runtime.robot_manager.floating_wrist:
-                meta["action_schema"] = self.runtime.robot_manager.action_schema()
-            self.controller.reset(meta)
+            self.scheduler.reset(episode, goal.skill)
         plan.index = len(plan.goals)
         plan.goals.append(goal.model_copy(deep=True))
 
     def _run(self, name: str, args: dict[str, Any], count: int) -> bool | None:
         if name == "control_s0":
             self._start_skill(args["goal"])
+
             for _ in range(count):
-                obs = self.runtime.observation_manager.observe(self.state, self.controller)
-                action = self.controller.act(obs)
-                self._step(action)
-                if action.metadata.get("skill_done") is True:
+                try:
+                    self.state = self.runtime.step(self.task, self.state, self.scheduler)
+                except IKTargetError as exc:
+                    raise ToolExecutionError("IK could not reach this target") from exc
+                self.steps += 1
+                self.action_modes.update(self.scheduler.modes)
+                if self.scheduler.skill_done:
                     return True
                 if self.done:
                     break

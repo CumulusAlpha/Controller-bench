@@ -43,10 +43,14 @@ class RobotManager(BaseManager):
     """Translate absolute/delta qpos and world-space EEF commands into actuator positions."""
 
     def reset(self, env_ids=None, seed=None) -> None:
+        self.bind_env(self.runtime.env)
+
+    def bind_env(self, env) -> None:
+        self.env = env
         self.last_joint_targets: list[float] | None = None
         self._last_target: Pose6D | None = None
         self._previous: dict[str, np.ndarray] = {}
-        sim = self.runtime.env.sim
+        sim = self.env.sim
         cfg = getattr(sim, "robot_config", None)
         self.joint_names = list(getattr(sim, "actuator_joint_names", ()))
         self.arm_names = list(getattr(cfg, "arm_joint_names", ()))
@@ -75,7 +79,7 @@ class RobotManager(BaseManager):
                 "units": ["m"] * 3 + ["unitless"] * 6 + ["rad"] * len(self.hand),
             }
             modes.update(absolute_eef_pose=eef, delta_eef_pose=eef)
-        scene = getattr(self.runtime.env.sim, "scene_spec", None)
+        scene = getattr(self.env.sim, "scene_spec", None)
         layout = getattr(scene, "dual_base", None)
         return {
             **({"dual_base": layout.model_dump(mode="json")} if layout else {}),
@@ -126,6 +130,10 @@ class RobotManager(BaseManager):
         return Pose6D.from_pos_quat_xyzw(xyz.tolist(), rot.as_quat().tolist()), fingers
 
     def apply_action(self, action: ActionCmd, state: FullSimState) -> FullSimState:
+        return self.env.step(self.resolve_action(action, state))
+
+    def resolve_action(self, action: ActionCmd, state: FullSimState) -> ActionCmd:
+        """Resolve deltas and IK once, even if a target spans several samples."""
         values = np.asarray(action.joint_targets, dtype=np.float64)
         q = np.asarray(state.robot_qpos, dtype=np.float64)
         if action.mode == "torque" or not np.isfinite(values).all():
@@ -138,7 +146,7 @@ class RobotManager(BaseManager):
             if not self.arm:
                 raise ValueError("End-effector commands require actuated arm joints")
             target, fingers = self._eef_target(action, values, state.hand_pose, delta)
-            sim = self.runtime.env.sim
+            sim = self.env.sim
             assert sim is not None
             try:
                 arm = sim.solve_arm_ik(target, state.robot_qpos)
@@ -156,8 +164,7 @@ class RobotManager(BaseManager):
         if not np.isfinite(positions).all():
             raise ValueError("Nonfinite joint position target")
         command = ActionCmd(joint_targets=positions.tolist(), metadata=action.metadata)
-        result = self.runtime.env.step(command)
         self.last_joint_targets = list(command.joint_targets)
         # After switching to qpos, the next EEF delta starts from the measured pose.
         self._last_target = target
-        return result
+        return command

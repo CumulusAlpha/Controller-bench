@@ -54,7 +54,9 @@ def run_tool_episode(
             "mode": options.mode,
             "robot": episode.scene.robot_id,
             "object_names": list(objects),
+            # Tool steps stay on the task clock. S0 decisions can be more or less frequent.
             "control_dt": runtime.env.sim_dt * runtime.env.substeps,
+            **({"policy_dt": env.scheduler.dt} if env.scheduler else {}),
             "joint_names": list(robot.joint_names),
             "hand_joint_names": list(robot.hand_names),
             "max_steps": budget,
@@ -171,6 +173,7 @@ def run_tool_episode(
             "has_stage_scoring": bool(evaluation.stages),
             "action_modes": sorted(env.action_modes),
             "steps_taken": env.steps,
+            **({"timing": env.scheduler.report()} if env.scheduler else {}),
             "simulation_time_s": env.steps * runtime.env.sim_dt * runtime.env.substeps,
             "end_to_end_time_s": elapsed,
             "task_completion_time_s": elapsed if outcome["success"] else None,

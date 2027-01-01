@@ -124,7 +124,7 @@ class UniLabSimWrapper:
         self._default_qpos = np.asarray(self.backend.get_default_qpos(), dtype=np.float32)
         self._default_qvel = np.asarray(self.backend.get_init_qvel(), dtype=np.float32)
         self._gain_scale = np.ones(self.num_actuators, dtype=np.float32)
-        self._step_count = 0
+        self._physics_ticks = 0
 
     def solve_arm_ik(self, target: Pose6D, robot_qpos: list[float]) -> list[float]:
         """Return arm-only values in configured joint order, without stepping the scene."""
@@ -219,7 +219,7 @@ class UniLabSimWrapper:
         randomization: TensorResetRandomizationPayload | None = None,
     ) -> FullSimState:
         """Reset simulation state (optionally applying UniSim DR payload for Track 3 physics shifts)."""
-        self._step_count = 0
+        self._physics_ticks = 0
         self._reset_complete = False
         self._gain_scale = np.ones(self.num_actuators, dtype=np.float32)
 
@@ -287,7 +287,7 @@ class UniLabSimWrapper:
                 self.backend.step_tensor(ctrl, nsteps=1)
         else:
             self.backend.step_tensor(ctrl, nsteps=nsteps)
-        self._step_count += 1
+        self._physics_ticks += nsteps
         return self.get_full_state(env_idx=0)
 
     def _current_robot_qpos(self, env_idx: int = 0) -> np.ndarray:
@@ -422,8 +422,8 @@ class UniLabSimWrapper:
                 tactile[finger] = max(0.0, 1.0 - dist / 0.08)
 
         return FullSimState(
-            step_index=self._step_count,
-            sim_time_s=self._step_count * self.control_dt,
+            step_index=self._physics_ticks // self.substeps,
+            sim_time_s=self._physics_ticks * self.sim_dt,
             robot_qpos=[float(qpos[i]) for i in self._robot_qpos_idx],
             robot_qvel=[float(qvel[i]) for i in self._robot_qvel_idx],
             hand_pose=hand_pose,

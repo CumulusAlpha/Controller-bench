@@ -1,0 +1,15 @@
+# World pose of the robot base during training, in metres and WXYZ.
+base:
+  pos: [0, 0.8, 0]
+  quat_wxyz: [1, 0, 0, 0]
+# Object-local pose of the grasp reference, and FULL grasp dimensions in metres.
+# Keys match public instance names first, then public categories.
+objects:
+  mug:
+    pos: [0, 0, 0]
+    quat_wxyz: [0.7071067811865476, 0, -0.7071067811865476, 0]
+    dimensions: [0.094, 0.076, 0.076]
+  centrifuge_tube_50ml:
+    pos: [0, 0, 0.0515]
+    quat_wxyz: [0.7071067811865476, 0, -0.7071067811865476, 0]
+    dimensions: [0.103, 0.028, 0.028]

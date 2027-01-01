@@ -35,6 +35,7 @@ class BaseTaskEnv:
         self,
         *,
         backend_type: str | None = None,
+        physics_hz: int | None = None,
         sim_dt: float | None = None,
         substeps: int | None = None,
         gravity: list[float] | None = None,
@@ -53,6 +54,12 @@ class BaseTaskEnv:
         self.backend_type = backend_type or configured_backend
         self.sim_dt = float(configured_sim_dt if sim_dt is None else sim_dt)
         self.substeps = int(configured_substeps if substeps is None else substeps)
+        if physics_hz is not None:
+            # Keep the task's time grid (budgets, events, holds and feedback) fixed.
+            ticks = self.sim_dt * self.substeps * physics_hz
+            if physics_hz <= 0 or abs(ticks - round(ticks)) > 1e-8:
+                raise ValueError("physics_hz must give an integral number of ticks per evaluation sample")
+            self.sim_dt, self.substeps = 1 / physics_hz, round(ticks)
         self.num_envs = int(configured_num_envs if num_envs is None else num_envs)
         self.gravity = list(configured_gravity if gravity is None else gravity)
         if self.sim_dt <= 0 or self.substeps < 1:

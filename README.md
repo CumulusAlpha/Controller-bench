@@ -15,6 +15,7 @@ Controller-bench/
 │   └── splits/              # Cross-cutting generalization splits (id, unseen_*, physics_shift)
 ├── assets/                  # Each category has paired mjcf/ and meshes/ directories
 ├── data/                    # (git-ignored) raw datasets + processed Track datasets + logs
+├── src/cbench_worker/       # Standalone standard-library S0 server and wire protocol
 ├── src/controller_bench/
 │   ├── core/                # Taxonomy, schemas, MJCF scene composer, UniLabSimWrapper, BaseTaskEnv
 │   ├── adapters/            # Anti-leakage ObsFilter, GoalFormatter, In-process & Unix Socket S0 API, Agent API
@@ -43,7 +44,8 @@ Controller-bench/
    - `ObsFilter` and `GoalFormatter` strictly strip undeclared observations (e.g., `vision_rgbd` / `tactile` / `proprio_only` never receive privileged object poses) and group leaderboard reports by information bucket.
 3. **Dual-Mode S0 Controller Integration**:
    - **Mode A (In-process Python)**: subclass `S0Controller` for fast local iteration.
-   - **Mode B (Out-of-process Unix Socket)**: connect external S0 policies in isolated virtualenvs/containers over `AF_UNIX` using the stdlib-only `wire_protocol.py` (see `baselines/socket_worker_example.py`).
+   - **Mode B (Out-of-process Unix Socket)**: connect external S0 policies in isolated virtualenvs/containers over `AF_UNIX` using the [standalone cbench_worker server and policy example](baselines/README.md).
+   - [SimToolReal and local language planning](baselines/simtoolreal/README.md) use the shared policy scheduler. Set `--physics-hz 600` for exact 20/50/60 Hz decisions on the default 50 Hz scoring grid.
 4. **Manager-based task plugins for Tracks 4–6**
    - Load a trusted Python task module explicitly with `--task-module` for both preparation and evaluation.
    - `BackgroundSpec` supplies scene configuration to the existing backend.
@@ -108,7 +110,7 @@ uv run cbench eval track1 --controller hold --max-episodes 10
 - **`DexHOI`** (`Leiyao-Cui/DexHOI`, CC-BY-NC-4.0): lightweight subset (hand reconstruction + 6D object poses + `.glb` object meshes across 16 subjects × 17 dexterous tasks).
 - **`OakInk-v2` & `TACO` (`set2-v0.0`) — Attribution to `DexRetargetBench/h2r-bench`**:
   - The curated `set2-v0.0` segment lists (`oakink2` 1,800 included stages and `taco` 2,107 included bimanual sequences), raw dataset download workflow, and preprocessing schema used in `Controller-bench` are derived from **[DexRetargetBench/h2r-bench](https://github.com/DexRetargetBench/h2r-bench)** (Apache License 2.0, Copyright 2026 Mingrui Yu).
-  - The out-of-process Unix socket length-framed JSON protocol in `src/controller_bench/adapters/wire_protocol.py` is likewise inspired by `h2r-bench`'s `h2r_io` client design.
+  - The out-of-process Unix socket length-framed JSON protocol in `src/cbench_worker/wire_protocol.py` is likewise inspired by `h2r-bench`'s `h2r_io` client design.
   - Upstream raw datasets (`kelvin34501/OakInk-v2`, `leolyliu/TACO`) retain their respective original licenses.
 
 ### How Track 1, Track 2, and Track 3 Reuse These Datasets

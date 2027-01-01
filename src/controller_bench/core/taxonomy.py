@@ -64,7 +64,7 @@ class ControllerManifest(BaseModel):
     obs_modality: ObsModality = ObsModality.STATE
     generalist_level: GeneralistLevel = GeneralistLevel.GENERALIST
     robot_id: str = "wuji2"
-    control_dt: float = 0.02
+    control_dt: float = Field(default=0.02, gt=0, allow_inf_nan=False)
     requires_privileged_object_pose: bool | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 

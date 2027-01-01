@@ -6,7 +6,10 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from controller_bench.adapters.controller_api import S0Controller, build_builtin_controller
+from controller_bench.adapters.controller_api import (
+    S0Controller,
+    build_builtin_controller,
+)
 from controller_bench.core.base_env import BaseTaskEnv
 from controller_bench.core.base_track import BaseDatasetBuilder, BaseTrackEvaluator
 from controller_bench.core.registry import REPO_ROOT
@@ -25,9 +28,10 @@ class Track2Evaluator(BaseTrackEvaluator):
         controller: S0Controller,
         *,
         backend_type: str = "motrix",
+        physics_hz: int | None = None,
         max_steps: int | None = None,
     ) -> dict[str, Any]:
-        env = BaseTaskEnv(backend_type=backend_type)
+        env = BaseTaskEnv(backend_type=backend_type, physics_hz=physics_hz)
         runner = S0Runner(env)
         results = []
         try:
@@ -51,6 +55,9 @@ def main() -> None:
     parser.add_argument("--socket", type=str, default=None)
     parser.add_argument("--backend", type=str, default="motrix")
     parser.add_argument("--max-episodes", type=int, default=None)
+    parser.add_argument(
+        "--physics-hz", type=int, help="Override physics rate, retaining the task evaluation clock"
+    )
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "runs/track2_compositional")
     args = parser.parse_args()
@@ -62,7 +69,10 @@ def main() -> None:
     controller = build_builtin_controller(args.controller, socket_path=args.socket)
     evaluator = Track2Evaluator()
     try:
-        report = evaluator.evaluate(episodes, controller, backend_type=args.backend, max_steps=args.max_steps)
+        report = evaluator.evaluate(
+            episodes, controller, backend_type=args.backend,
+            physics_hz=args.physics_hz, max_steps=args.max_steps,
+        )
     finally:
         controller.close()
 

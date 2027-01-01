@@ -8,6 +8,8 @@ from ..adapters.controller_api import S0Controller
 from ..adapters.obs_filter import filter_observation_for_manifest
 from ..core.base_env import BaseTaskEnv
 from ..core.types import EpisodeResult, EpisodeSpec, StepRecord
+from ..runtime.control import ControlScheduler
+from ..runtime.robot import RobotManager
 
 
 class S0Runner:
@@ -24,16 +26,21 @@ class S0Runner:
         max_steps_override: int | None = None,
     ) -> tuple[EpisodeResult, list[StepRecord]]:
         state = self.env.reset(episode)
-        controller.reset(
-            {
-                "episode_id": episode.episode_id,
-                "track": episode.track.value,
-                "skill": episode.skill,
-                "split": episode.split.value,
-                "robot_id": episode.scene.robot_id,
-                "num_goals": len(episode.goals),
-            }
-        )
+        robot = RobotManager()
+        robot.bind_env(self.env)
+        scheduler = ControlScheduler(robot, controller)
+        scheduler.reset(episode, episode.skill, len(episode.goals))
+
+        def observe(sample):
+            obs = filter_observation_for_manifest(
+                episode_id=episode.episode_id,
+                active_goal_index=self.env.active_goal_index,
+                state=sample,
+                goal=self.env.active_goal,
+                manifest=controller.manifest,
+            )
+            obs.proprio.update(robot.proprio(sample))
+            return obs
 
         max_steps = max_steps_override or episode.max_episode_steps
         records: list[StepRecord] = []
@@ -69,7 +76,7 @@ class S0Runner:
                     should_fire = is_active_window
                 elif ev.event_id not in triggered_once:
                     if ev.trigger_progress is not None and initial_rot_err > 1e-4:
-                        cur_pos, cur_rot = self.env.compute_goal_errors(state)
+                        _, cur_rot = self.env.compute_goal_errors(state)
                         progress = 1.0 - (cur_rot / max(initial_rot_err, 1e-4))
                         should_fire = progress >= ev.trigger_progress or step_idx >= ev.trigger_step
                     else:
@@ -87,30 +94,23 @@ class S0Runner:
                         disturbance_triggered_step = step_idx
 
             active_goal = self.env.active_goal
-            obs = filter_observation_for_manifest(
-                episode_id=episode.episode_id,
-                active_goal_index=self.env.active_goal_index,
-                state=state,
-                goal=active_goal,
-                manifest=controller.manifest,
-            )
-            action = controller.act(obs)
-
-            act_vec = np.asarray(action.joint_targets, dtype=np.float64)
+            state = scheduler.advance(state, observe)
+            act_vec = np.asarray(robot.last_joint_targets, dtype=np.float64)
             delta = float(np.linalg.norm(act_vec - prev_action)) if prev_action is not None else 0.0
             if prev_action is not None:
                 action_deltas.append(delta)
             prev_action = act_vec
 
-            state = self.env.step(action)
             pos_err, rot_err = self.env.compute_goal_errors(state, active_goal)
             dropped = self.env.check_dropped(state)
             reached = (not dropped) and self.env.check_goal_reached(state, active_goal)
 
             if switch_triggered_step is not None:
-                if response_latency_steps is None and pre_switch_err is not None:
-                    if rot_err < pre_switch_err - 0.02 or pos_err < active_goal.pos_tol_m:
-                        response_latency_steps = step_idx - switch_triggered_step
+                if (
+                    response_latency_steps is None and pre_switch_err is not None
+                    and (rot_err < pre_switch_err - 0.02 or pos_err < active_goal.pos_tol_m)
+                ):
+                    response_latency_steps = step_idx - switch_triggered_step
                 if settling_steps is None and reached:
                     settling_steps = step_idx - switch_triggered_step
 
@@ -184,6 +184,6 @@ class S0Runner:
             final_rot_error_rad=final_rot,
             mean_action_smoothness=float(np.mean(action_deltas)) if action_deltas else 0.0,
             metrics=extra_metrics,
-            metadata=dict(episode.metadata),
+            metadata={**episode.metadata, "timing": scheduler.report()},
         )
         return result, records
