@@ -11,7 +11,7 @@ Controller-bench/
 ├── configs/
 │   ├── sim/                 # unilab_motrix.yaml (default simulation config)
 │   ├── arms/                # Arm models, home joints and base orientation
-│   ├── robots/              # Hand models and arm-to-hand mounts
+│   ├── hands/               # Hand models and arm-to-hand mounts
 │   └── splits/              # Cross-cutting generalization splits (id, unseen_*, physics_shift)
 ├── assets/                  # Each category has paired mjcf/ and meshes/ directories
 ├── data/                    # (git-ignored) raw datasets + processed Track datasets + logs
@@ -49,7 +49,7 @@ Controller-bench/
    - `BackgroundSpec` supplies scene configuration to the existing backend.
    - `PromptContext` (`language_instruction`, `demo_video_path`, `functional_checker_id`)
    - `check_functional_success()` + `@register_functional_checker(...)`
-   - The default hand is **Wuji Hand 2.2** (`configs/robots/wuji2.yaml`).
+   - The default hand is **Wuji Hand 2.2** (`configs/hands/wuji2.yaml`).
    - [Arm and hand actions](docs/arm_actions.md) support joint and end-effector commands with the UR5e, KUKA iiwa 14 and Flexiv Rizon 4 arms mounted with Wuji 2.2. See [asset layout](assets/README.md).
 
 ---

@@ -27,7 +27,7 @@
 
 ## 配置和复现
 
-安装变换由 `configs/robots/<hand>.yaml` 的 `left/right.arm_mounts.<arm>` 提供。复用运行时 MJCF 装配流程，法兰到手根、手根到腕的偏移都会计入求解。型号、默认臂姿和偏航角继续由 `configs/arms/<arm>.yaml` 管理。搜索结果只存两点，间距由坐标推导。
+安装变换由 `configs/hands/<hand>.yaml` 的 `left/right.arm_mounts.<arm>` 提供。复用运行时 MJCF 装配流程，法兰到手根、手根到腕的偏移都会计入求解。型号、默认臂姿和偏航角继续由 `configs/arms/<arm>.yaml` 管理。搜索结果只存两点，间距由坐标推导。
 
 ```yaml
 # configs/dual/ur5e_wuji2.yaml

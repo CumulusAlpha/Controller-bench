@@ -26,7 +26,7 @@ Track 5 功能任务 `shape_placement`。插件为 `controller_bench.tasks.shape
 - `assets/tools/mjcf/shape_placement.xml` 是运行时背景与槽板，积木由插件作为自由刚体装入。
 - `assets/tools/meshes/shape_placement/` 含 STL 及对应几何定义 `pieces.json`。
 - `configs/arms/ur5e.yaml` 的 `bimanual` 设置底座间距 0.82 m、Y 偏移 −0.32 m 和左右臂默认关节角。装配器和脚本策略共用该布局，任务将双臂参考系放在桌面高度。
-- 运行时读取 `configs/arms/ur5e.yaml` 和 `configs/robots/` 下对应的手部配置装配机器人。演示将完整场景写在输出目录的 `scene.xml`，初始关节和物体位姿见 `trace.json` 首帧。桌面、拼板和积木的生成器是 `draft_scripts/build_shape_assets.py`。
+- 运行时读取 `configs/arms/ur5e.yaml` 和 `configs/hands/` 下对应的手部配置装配机器人。演示将完整场景写在输出目录的 `scene.xml`，初始关节和物体位姿见 `trace.json` 首帧。桌面、拼板和积木的生成器是 `draft_scripts/build_shape_assets.py`。
 - 数据准备和演示均可加 `--hand sharpa` 切换到 Sharpa Wave。策略按手型配置中指偏移和其余关节的弯曲角度，推星形块时 Sharpa 中指浅插 8 mm。
 
 ## 成功与分数

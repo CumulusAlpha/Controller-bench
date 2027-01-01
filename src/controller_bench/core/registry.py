@@ -65,7 +65,7 @@ def load_robot_config(
     hand_mode: Literal["single_left", "single_right", "bimanual"] | None = None,
     side: Literal["left", "right"] | None = None,
 ) -> RobotConfig:
-    base = config_dir or (REPO_ROOT / "configs" / "robots")
+    base = config_dir or (REPO_ROOT / "configs" / "hands")
     if not robot_id.replace("_", "").replace("-", "").isalnum():
         raise ValueError(f"Invalid robot ID: {robot_id!r}")
     # Older datasets encoded the number of arms in the robot ID.

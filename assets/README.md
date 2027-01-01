@@ -5,7 +5,7 @@
 
 | 类目 | 内容 |
 | --- | --- |
-| `robots` | 机械臂模型在 `mjcf/arm/`，灵巧手模型在 `mjcf/hand/`。模型入口见 `configs/arms/*.yaml` 和 `configs/robots/*.yaml`。 |
+| `robots` | 机械臂模型在 `mjcf/arm/`，灵巧手模型在 `mjcf/hand/`。模型入口见 `configs/arms/*.yaml` 和 `configs/hands/*.yaml`。 |
 | `mano` | 左右手中立姿态的静态预览。参数文件和许可证见 [MANO 说明](mano/README.md)。 |
 | `tools` | `mjcf/hammer_nail.xml` 可单独打开，包含工作台、锤子和钉子。 |
 | `primitives` | 预留。当前基本形状由场景组装器直接生成。 |

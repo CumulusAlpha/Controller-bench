@@ -71,9 +71,9 @@ def test_bimanual_home_mirrors_wrists_and_fingertips(arm, hand):
 def test_bimanual_layout_controls_motrix_reset(arm, hand, fingers, tmp_path):
     width = (6 if arm == "ur5e" else 7) + fingers
     shutil.copytree(REPO_ROOT / "configs/arms", tmp_path / "arms")
-    robots = tmp_path / "robots"
-    robots.mkdir()
-    shutil.copy(REPO_ROOT / f"configs/robots/{hand}.yaml", robots)
+    hands = tmp_path / "hands"
+    hands.mkdir()
+    shutil.copy(REPO_ROOT / f"configs/hands/{hand}.yaml", hands)
     path = tmp_path / f"arms/{arm}.yaml"
     config = yaml.safe_load(path.read_text())
     layout = config["bimanual"]
@@ -81,7 +81,7 @@ def test_bimanual_layout_controls_motrix_reset(arm, hand, fingers, tmp_path):
     layout["left"]["default_qpos"][0] = -0.12
     layout["right"]["default_qpos"][0] = 0.24
     path.write_text(yaml.safe_dump(config))
-    cfg = load_robot_config(f"{arm}_{hand}", robots, hand_mode="bimanual")
+    cfg = load_robot_config(f"{arm}_{hand}", hands, hand_mode="bimanual")
     scene = SceneSpec(robot_id=cfg.robot_id, hand_mode="bimanual", initial_robot_base_pose=Pose6D(pos=[0, 0, 0.76]))
     sim = UniLabSimWrapper(scene, robot_config=cfg)
     try:
@@ -115,24 +115,24 @@ def test_hand_owns_arm_mounts(tmp_path):
         assert assembly.mount == hand.arm_mounts[arm]
 
     # An additional hand with underscores in its ID needs only its own config.
-    robots, arms = tmp_path / "robots", tmp_path / "arms"
-    robots.mkdir()
+    hands, arms = tmp_path / "hands", tmp_path / "arms"
+    hands.mkdir()
     arms.mkdir()
     arm_file = "kuka_iiwa_14.yaml"
     (arms / arm_file).write_bytes((REPO_ROOT / "configs" / "arms" / arm_file).read_bytes())
     config = hand.model_dump()
     config["robot_id"] = "test_hand"
     config["arm_mounts"]["kuka_iiwa_14"]["pos"] = [0.01, 0.02, 0.03]
-    path = robots / "test_hand.yaml"
+    path = hands / "test_hand.yaml"
     path.write_text(yaml.safe_dump(config))
-    assembly = load_robot_config("kuka_iiwa_14_test_hand", robots)
+    assembly = load_robot_config("kuka_iiwa_14_test_hand", hands)
     assert assembly.mount.pos == [0.01, 0.02, 0.03]
     assert assembly.eef_body == "test_hand:r_wrist"
 
     del config["arm_mounts"]["kuka_iiwa_14"]
     path.write_text(yaml.safe_dump(config))
     with pytest.raises(ValueError, match="arm_mounts.kuka_iiwa_14"):
-        load_robot_config("kuka_iiwa_14_test_hand", robots)
+        load_robot_config("kuka_iiwa_14_test_hand", hands)
 
 
 @pytest.mark.parametrize("bad_mount", [

@@ -21,11 +21,11 @@ done
 | 文件 | 字段与坐标系 |
 | --- | --- |
 | `configs/arms/<arm>.yaml` | 机械臂 MJCF、基座、绕世界 Z 轴的偏航角、底座包围半径、末节、臂关节顺序及默认角度（弧度） |
-| `configs/robots/wuji2.yaml`、`configs/robots/sharpa.yaml` | `left_mjcf`、`right_mjcf` 指向各侧模型。`left` 和 `right` 分别定义手根、手腕、关节、指尖与安装变换，两侧共享默认手型，左侧默认手腕目标取 `home_xy` 的 X 镜像 |
+| `configs/hands/wuji2.yaml`、`configs/hands/sharpa.yaml` | `left_mjcf`、`right_mjcf` 指向各侧模型。`left` 和 `right` 分别定义手根、手腕、关节、指尖与安装变换，两侧共享默认手型，左侧默认手腕目标取 `home_xy` 的 X 镜像 |
 
 每只手在自己的 YAML 里按机械臂 ID 记录安装变换。以 `kuka_iiwa_14_wuji2` 为例，
 加载器读取 `configs/arms/kuka_iiwa_14.yaml` 中的 `flange_body`，再取
-`configs/robots/wuji2.yaml` 中的 `right.arm_mounts.kuka_iiwa_14`。
+`configs/hands/wuji2.yaml` 中的 `right.arm_mounts.kuka_iiwa_14`。
 `pos` 是手根 `r_mount` 在末节局部坐标系中的位置（米），`quat_wxyz` 是手根在该坐标系中的单位四元数。
 新增组合只需在手配置的 `arm_mounts` 下加入对应的机械臂条目。组合 ID 仍为 `<arm>_<hand>`，
 无需为组合单独创建 YAML。单独使用 `wuji2` 时不会应用安装变换。
