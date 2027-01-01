@@ -1,14 +1,62 @@
-# Python & uv
+# Python environments and build artifacts
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
-.venv/
+/build/
+/dist/
+.vscode
+# Local third-party repositories
+/thirdparty/
+.agents
+# Tests, coverage and tool caches
+.cache/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+/coverage.xml
+/htmlcov/
+.ipynb_checkpoints/
 
-# Heavy raw/processed datasets, logs & eval artifacts
+# Benchmark datasets, outputs and recordings
 datasets/
 runs/
+outputs/
+/output/
+/results/
+/artifacts/
+/work/
+/rollouts/
 *.mp4
 *.mkv
+
+# Logs and experiment tracking
+logs/
+/log/
 *.log
+*.log.[0-9]*
+MUJOCO_LOG.TXT
+multirun/
+.hydra/
+checkpoints/
+wandb/
+lightning_logs/
+events.out.tfevents.*
+
+# Local configuration and temporary files
+.env
+.env.*
+!.env.example
+!.env.template
+/tmp/
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
