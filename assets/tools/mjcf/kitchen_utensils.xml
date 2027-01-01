@@ -2,6 +2,7 @@
   <compiler angle="radian" meshdir="../meshes/kitchen" />
   <asset>
     <mesh name="legacy_turner" file="turner.stl" />
+    <mesh name="cup_glass" file="d04_2_cup.stl" />
     <mesh name="pan_bowl" file="skillet.stl" />
     <mesh name="pan_socket" file="socket.stl" />
     <mesh name="pan_handle" file="beech.stl" />
@@ -21,6 +22,7 @@
   </asset>
   <worldbody>
     <geom type="plane" size="1 1 .01" />
+    <geom type="mesh" mesh="cup_glass" pos="0 .34 0" rgba=".37 .68 .78 .17" />
     <body name="pan" pos="-0.001057 0.077207 0.000200" quat="1.000000 0.000000 0.000000 0.000000">
       <freejoint name="pan_freejoint" />
       <geom name="pan_base" type="cylinder" pos="0.000000 0.000000 0.003000" quat="1.000000 0.000000 0.000000 0.000000" mass="0.37068965517241376" rgba="0.000000 0.000000 0.000000 0.000000" contype="1" conaffinity="1" friction="0.220000 0.001000 0.000100" solref="0.006 1" priority="1" size="0.119000 0.003000" />

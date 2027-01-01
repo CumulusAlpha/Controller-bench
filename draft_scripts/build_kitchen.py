@@ -1,4 +1,4 @@
-"""Rebuild the utensil surfaces and preview MJCF. Drawing dimensions in mm.
+"""Rebuild the utensil surfaces, mixer and preview MJCF. Drawing dimensions in mm.
 
 Rebuilding the three slots requires manifold3d in addition to trimesh.
 """
@@ -41,6 +41,17 @@ def along_x(rows, power=0.7):
 def save(name, mesh):
     assert mesh.is_volume, name
     mesh.export(OUT / (name + ".stl"))
+
+
+def arc(radius, thickness):
+    a = np.linspace(0, np.pi, 61)[:, None]
+    t = np.arange(32) * np.pi / 16
+    r = radius + thickness * np.cos(t)
+    return loft(
+        np.stack(
+            [r * np.cos(a), np.broadcast_to(thickness * np.sin(t), (len(a), 32)), r * np.sin(a)], axis=2
+        )
+    )
 
 
 def bottle_label():
@@ -208,6 +219,7 @@ def surfaces():
             ]
         ),
     )
+    save("neck", arc(75, 11))
     save(
         "reader",
         along_x(
@@ -268,6 +280,93 @@ def surfaces():
     bottle_label()
 
 
+def cup_surface():
+    """Use the same open 48-segment solid as Wuji Bench D04-2."""
+    from wuji_bench.assets.generated_code.d04_2 import BOTTOM, HEIGHT, RADIUS, WALL
+    from wuji_bench.assets.geometry import vessel
+
+    save("d04_2_cup", vessel(RADIUS, HEIGHT, WALL, BOTTOM, segments=48).visual)
+
+
+def fixture():
+    root = ET.Element("mujoco", model="kitchen_tools")
+    ET.SubElement(root, "compiler", angle="radian", meshdir="../meshes/kitchen")
+    assets = ET.SubElement(root, "asset")
+    ET.SubElement(assets, "mesh", name="kitchen_neck", file="neck.stl")
+    ET.SubElement(assets, "material", name="nickel", rgba=".62 .69 .74 1")
+    world = ET.SubElement(root, "worldbody")
+
+    def cylinder(name, x, z, r, h, rgba=None):
+        style = {"material": "nickel"} if rgba is None else {"rgba": rgba}
+        ET.SubElement(
+            world, "geom", name=name, type="cylinder", size=f"{r} {h}", pos=f"{x} .045 {z}", **style
+        )
+
+    dark = ".11 .15 .19 1"
+    cylinder("tap_foot", 0.095, 0.004, 0.037, 0.004)
+    cylinder("tap_seal", 0.095, 0.009, 0.031, 0.001, dark)
+    cylinder("tap_body", 0.095, 0.087, 0.023, 0.077)
+    cylinder("tap_collar", 0.095, 0.164, 0.024, 0.004)
+    cylinder("tap_pipe", 0.095, 0.206, 0.011, 0.038)
+    ET.SubElement(
+        world,
+        "geom",
+        type="mesh",
+        mesh="kitchen_neck",
+        pos=".02 .045 .244",
+        material="nickel",
+        contype="0",
+        conaffinity="0",
+    )
+
+    # Separate short convex segments leave the entire interior clear.
+    def point(a):
+        return f"{0.02 + 0.075 * np.cos(a):.7f} .045 {0.244 + 0.075 * np.sin(a):.7f}"
+
+    for i in range(18):
+        ET.SubElement(
+            world,
+            "geom",
+            name=f"bend{i}",
+            type="capsule",
+            size=".011",
+            rgba="0 0 0 0",
+            fromto=f"{point(i * np.pi / 18)} {point((i + 1) * np.pi / 18)}",
+        )
+    cylinder("aerator", -0.055, 0.232, 0.013, 0.012)
+    cylinder("aerator_ring", -0.055, 0.222, 0.0132, 0.001, dark)
+    cylinder("outlet", -0.055, 0.219, 0.010, 0.001, dark)
+    ET.SubElement(
+        world,
+        "geom",
+        name="valve_housing",
+        type="cylinder",
+        size=".017",
+        material="nickel",
+        fromto=".100 .045 .119 .145 .045 .119",
+    )
+    ET.SubElement(
+        world,
+        "geom",
+        name="valve_stem",
+        type="cylinder",
+        size=".014",
+        fromto=".145 .045 .119 .1635 .045 .119",
+        material="nickel",
+    )
+    ET.SubElement(
+        world,
+        "geom",
+        name="valve_seal",
+        type="cylinder",
+        size=".015",
+        fromto=".146 .045 .119 .150 .045 .119",
+        rgba=dark,
+    )
+    ET.indent(root)
+    ET.ElementTree(root).write(ROOT / "mjcf/water_filling.xml", encoding="unicode")
+
+
 def preview():
     # Preview the loose utensils without loading a robot or a rendering backend.
     from controller_bench.core.scene import build_object_element
@@ -284,6 +383,9 @@ def preview():
         ET.SubElement(assets, "mesh", name="legacy_turner", file="turner.stl")
     world = ET.SubElement(root, "worldbody")
     ET.SubElement(world, "geom", type="plane", size="1 1 .01")
+    if (OUT / "d04_2_cup.stl").exists():
+        ET.SubElement(assets, "mesh", name="cup_glass", file="d04_2_cup.stl")
+        ET.SubElement(world, "geom", type="mesh", mesh="cup_glass", pos="0 .34 0", rgba=".37 .68 .78 .17")
     for task, y in ((PanStirringTask(), 0), (PotTransportTask(), -0.16), (BottleScanningTask(), 0.32)):
         for obj in task.build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene.objects:
             obj.initial_pose.pos[1] += y
@@ -299,4 +401,6 @@ def preview():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     surfaces()
+    cup_surface()
+    fixture()
     preview()

@@ -66,6 +66,7 @@ Use the task ID as the last component of the module name for both `prepare` and 
 | [`pot_transport`](docs/kitchen_tasks.md) | 5 | Carry a level pot by both handles and set it down in the target circle. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
 | [`bottle_scanning`](docs/kitchen_tasks.md) | 5 | Hold the bottle and reader off the table and aim at the barcode. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
 | [`pan_stirring`](docs/kitchen_tasks.md) | 5 | Steady the pan and stir a full turn, moving at least two ingredients. | [Bimanual reach probe](draft_scripts/probe_kitchen_reach.py) |
+| [`water_filling`](docs/kitchen_tasks.md) | 5 | Turn the cross handle, fill the Wuji Bench glass to 150 ± 10 mL and shut off the water. | [Bimanual Motrix rollout](draft_scripts/run_water_filling_demo.py) |
 | [`tube_insert`](docs/tube_insert.md) | 5 | Insert the capped tube bottom first into the requested slot and keep it stable on the bottom plate for half a second. | [Release diagnostic](scripts/run_tube_insert_demo.py) starts scoring above the specified opening. |
 
 ---

@@ -45,11 +45,12 @@ def prop(name, pos, size, rgba, shape="box", visual=False):
     }
 
 
-def set_pedestals(bg, rig):
+def set_pedestals(bg, rig, base_y_offset):
     props = bg.static_props
     radius = rig.left.base_radius_m
     for side in ("left", "right"):
         x, y = rig.base_xy(side)
+        y += base_y_offset
         z = BASE_Z
         h = WORKBENCH_HEIGHT_M
         if z + h <= 0.072:
@@ -242,6 +243,8 @@ class KitchenTask(BaseTask):
     hold_steps = 26
     budget = 550
 
+    base_y_offset = 0.0
+
     def build_episode(self, track, *, seed=0, demo_video_path=None):
         if track not in self.tracks:
             raise ValueError(f"Unsupported track {track}")
@@ -262,13 +265,13 @@ class KitchenTask(BaseTask):
             max_steps=self.budget,
         )
         rig = load_robot_config(ROBOT, hand_mode="bimanual").bimanual
-        set_pedestals(background, rig)
+        set_pedestals(background, rig, self.base_y_offset)
         scene = SceneSpec(
             robot_id=ROBOT,
             hand_mode="bimanual",
             background=background,
             objects=objects,
-            initial_robot_base_pose=Pose6D(pos=[0, 0.0, BASE_Z]),
+            initial_robot_base_pose=Pose6D(pos=[0, self.base_y_offset, BASE_Z]),
         )
         return EpisodeSpec(
             episode_id=f"{track.value}_{self.task_id}_{seed}",

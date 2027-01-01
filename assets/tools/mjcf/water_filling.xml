@@ -1,0 +1,39 @@
+<mujoco model="kitchen_tools">
+  <compiler angle="radian" meshdir="../meshes/kitchen" />
+  <asset>
+    <mesh name="kitchen_neck" file="neck.stl" />
+    <material name="nickel" rgba=".62 .69 .74 1" />
+  </asset>
+  <worldbody>
+    <geom name="tap_foot" type="cylinder" size="0.037 0.004" pos="0.095 .045 0.004" material="nickel" />
+    <geom name="tap_seal" type="cylinder" size="0.031 0.001" pos="0.095 .045 0.009" rgba=".11 .15 .19 1" />
+    <geom name="tap_body" type="cylinder" size="0.023 0.077" pos="0.095 .045 0.087" material="nickel" />
+    <geom name="tap_collar" type="cylinder" size="0.024 0.004" pos="0.095 .045 0.164" material="nickel" />
+    <geom name="tap_pipe" type="cylinder" size="0.011 0.038" pos="0.095 .045 0.206" material="nickel" />
+    <geom type="mesh" mesh="kitchen_neck" pos=".02 .045 .244" material="nickel" contype="0" conaffinity="0" />
+    <geom name="bend0" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0950000 .045 0.2440000 0.0938606 .045 0.2570236" />
+    <geom name="bend1" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0938606 .045 0.2570236 0.0904769 .045 0.2696515" />
+    <geom name="bend2" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0904769 .045 0.2696515 0.0849519 .045 0.2815000" />
+    <geom name="bend3" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0849519 .045 0.2815000 0.0774533 .045 0.2922091" />
+    <geom name="bend4" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0774533 .045 0.2922091 0.0682091 .045 0.3014533" />
+    <geom name="bend5" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0682091 .045 0.3014533 0.0575000 .045 0.3089519" />
+    <geom name="bend6" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0575000 .045 0.3089519 0.0456515 .045 0.3144769" />
+    <geom name="bend7" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0456515 .045 0.3144769 0.0330236 .045 0.3178606" />
+    <geom name="bend8" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0330236 .045 0.3178606 0.0200000 .045 0.3190000" />
+    <geom name="bend9" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0200000 .045 0.3190000 0.0069764 .045 0.3178606" />
+    <geom name="bend10" type="capsule" size=".011" rgba="0 0 0 0" fromto="0.0069764 .045 0.3178606 -0.0056515 .045 0.3144769" />
+    <geom name="bend11" type="capsule" size=".011" rgba="0 0 0 0" fromto="-0.0056515 .045 0.3144769 -0.0175000 .045 0.3089519" />
+    <geom name="bend12" type="capsule" size=".011" rgba="0 0 0 0" fromto="-0.0175000 .045 0.3089519 -0.0282091 .045 0.3014533" />
+    <geom name="bend13" type="capsule" size=".011" rgba="0 0 0 0" fromto="-0.0282091 .045 0.3014533 -0.0374533 .045 0.2922091" />
+    <geom name="bend14" type="capsule" size=".011" rgba="0 0 0 0" fromto="-0.0374533 .045 0.2922091 -0.0449519 .045 0.2815000" />
+    <geom name="bend15" type="capsule" size=".011" rgba="0 0 0 0" fromto="-0.0449519 .045 0.2815000 -0.0504769 .045 0.2696515" />
+    <geom name="bend16" type="capsule" size=".011" rgba="0 0 0 0" fromto="-0.0504769 .045 0.2696515 -0.0538606 .045 0.2570236" />
+    <geom name="bend17" type="capsule" size=".011" rgba="0 0 0 0" fromto="-0.0538606 .045 0.2570236 -0.0550000 .045 0.2440000" />
+    <geom name="aerator" type="cylinder" size="0.013 0.012" pos="-0.055 .045 0.232" material="nickel" />
+    <geom name="aerator_ring" type="cylinder" size="0.0132 0.001" pos="-0.055 .045 0.222" rgba=".11 .15 .19 1" />
+    <geom name="outlet" type="cylinder" size="0.01 0.001" pos="-0.055 .045 0.219" rgba=".11 .15 .19 1" />
+    <geom name="valve_housing" type="cylinder" size=".017" material="nickel" fromto=".100 .045 .119 .145 .045 .119" />
+    <geom name="valve_stem" type="cylinder" size=".014" fromto=".145 .045 .119 .1635 .045 .119" material="nickel" />
+    <geom name="valve_seal" type="cylinder" size=".015" fromto=".146 .045 .119 .150 .045 .119" rgba=".11 .15 .19 1" />
+  </worldbody>
+</mujoco>

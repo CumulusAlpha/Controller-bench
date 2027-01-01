@@ -18,7 +18,7 @@ from controller_bench.tasks.kitchen import arm_colliders
 from controller_bench.tasks.kitchen_policy import move
 from controller_bench.tasks.shape_placement_policy import point
 
-TASKS = ("pot_transport", "bottle_scanning", "pan_stirring")
+TASKS = ("pot_transport", "bottle_scanning", "pan_stirring", "water_filling")
 SIDES = ("left", "right")
 LIMIT = 0.050
 
@@ -40,6 +40,10 @@ def targets(ep):
         yield "锅柄与铲柄", np.array([fixed, pos["spatula"] + TURNER_GRIP])
         for i, (dx, dy) in enumerate([(0, 0.055), (-0.055, 0), (0, -0.055), (0.055, 0)], 1):
             yield f"搅拌区 {i}/4", np.array([fixed, pos["pan"] + TURNER_GRIP + [dx, dy, 0.014]])
+    else:
+        lever = pos["valve"] + [0, 0, 0.058]
+        yield "杯壁与十字手轮", np.array([pos["cup"] + [-0.0315, 0, 0.08], lever])
+        yield "出水口旁的杯壁与十字手轮", np.array([[-0.0865, 0.045, 0.08], lever])
 
 
 def probe(name, out, seed):
@@ -92,8 +96,15 @@ def probe(name, out, seed):
             # measured back to the grip itself, including this deliberate gap.
             goal = []
             for s, side, xyz in zip((-1, 1), SIDES, target, strict=True):
-                aim = xyz - base + [0, 0, 0.023]
-                chain = point(s, rig.base_xy(side), *aim, hand="wuji2")
+                if name == "water_filling":
+                    from controller_bench.tasks.water_filling import THUMB_UP, side_arm
+
+                    # Open fingers reach ~180 mm along +Y from the mount.
+                    mount = xyz + [s * 0.034, -0.18, -0.008]
+                    chain = side_arm(rig, side, *mount) + THUMB_UP + [0.0] * 16
+                else:
+                    aim = xyz - base + [0, 0, 0.023]
+                    chain = point(s, rig.base_xy(side), *aim, hand="wuji2")
                 goal.extend(chain)
             if np.any(goal < sim.ctrl_low) or np.any(goal > sim.ctrl_high):
                 raise ValueError(f"Joint limit at {region}")

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
 import unisim
+from scipy.spatial.transform import Rotation
 from unisim.dr.types import TensorResetRandomizationPayload
 from unisim.scene import SceneCfg
 
@@ -98,6 +100,14 @@ class UniLabSimWrapper:
         self._robot_qpos_idx = self._resolve_robot_qpos_indices()
         self._robot_qvel_idx = self._resolve_robot_qvel_indices()
         self._object_free_slices = self._resolve_object_free_slices()
+        self.before_substep: list[Callable[[], None]] = []
+        self._hinges = {
+            obj.name: (
+                int(self.backend.get_joint_state_qvel_indices([f"{obj.name}_hinge"])[0]),
+                np.asarray(obj.hinge.axis),
+            )
+            for obj in scene_spec.objects if obj.hinge
+        }
         self._slides = {
             obj.name: int(self.backend.get_joint_state_qvel_indices([f"{obj.name}_slide"])[0])
             for obj in scene_spec.objects if obj.vertical_slide
@@ -181,7 +191,7 @@ class UniLabSimWrapper:
         robot_nv = len(self._robot_qvel_idx)
         q_start, v_start = robot_nq, robot_nv
         for obj in self.scene_spec.objects:
-            if obj.vertical_slide:
+            if obj.vertical_slide or obj.hinge:
                 q_start += 1
                 v_start += 1
                 continue
@@ -261,7 +271,13 @@ class UniLabSimWrapper:
         targets = np.clip(targets, self.ctrl_low, self.ctrl_high)
         ctrl = torch.from_numpy(np.tile(targets[None, :], (self.num_envs, 1)))
         nsteps = substeps if substeps is not None else self.substeps
-        self.backend.step_tensor(ctrl, nsteps=nsteps)
+        if self.before_substep:
+            for _ in range(nsteps):
+                for callback in self.before_substep:
+                    callback()
+                self.backend.step_tensor(ctrl, nsteps=1)
+        else:
+            self.backend.step_tensor(ctrl, nsteps=nsteps)
         self._step_count += 1
         return self.get_full_state(env_idx=0)
 
@@ -371,6 +387,12 @@ class UniLabSimWrapper:
                     pos=qpos[qs : qs + 3].tolist(),
                     quat_wxyz=qpos[qs + 3 : qs + 7].tolist(),
                 )
+            if name in self._hinges and name in obj_poses:
+                index, axis = self._hinges[name]
+                quat = obj_poses[name].quat_wxyz
+                world_axis = Rotation.from_quat(np.roll(quat, -1)).apply(axis)
+                obj_linvels[name] = [0.0, 0.0, 0.0]
+                obj_angvels[name] = (world_axis * qvel[index]).tolist()
             if name in self._slides:
                 # A world-Z prismatic joint has no lateral or rotational DOFs.
                 obj_linvels[name] = [0.0, 0.0, -float(qvel[self._slides[name]])]

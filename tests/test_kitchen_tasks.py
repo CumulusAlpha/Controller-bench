@@ -1,4 +1,4 @@
-"""Synthetic predicates and Motrix reach checks."""
+"""Synthetic predicates, Motrix reach checks and D04-2 water activation."""
 
 from math import cos, hypot, pi, sin
 from types import SimpleNamespace
@@ -15,9 +15,10 @@ from controller_bench.tasks.bottle_scanning import BottleScanningTask
 from controller_bench.tasks.kitchen import rotation
 from controller_bench.tasks.pan_stirring import PanStirringTask
 from controller_bench.tasks.pot_transport import PotTransportTask
+from controller_bench.tasks.water_filling import CupWater, WaterFillingTask, flow
 from draft_scripts.probe_kitchen_reach import probe
 
-TASKS = (PotTransportTask, BottleScanningTask, PanStirringTask)
+TASKS = (PotTransportTask, BottleScanningTask, PanStirringTask, WaterFillingTask)
 TRACK = TrackId.TRACK5_FUNCTIONAL
 
 
@@ -27,7 +28,7 @@ def test_front_mount_and_replay(cls):
     ep = task.build_episode(TRACK, seed=7)
     assert EpisodeSpec.model_validate_json(ep.model_dump_json()) == task.build_episode(TRACK, seed=7)
     assert ep.scene.objects != task.build_episode(TRACK, seed=8).scene.objects
-    y_offset = 0.0
+    y_offset = -0.46 if cls is WaterFillingTask else 0.0
     assert ep.scene.initial_robot_base_pose.pos == pytest.approx([0, y_offset, -0.2])
     bg = ep.scene.background
     for side in ("left", "right"):
@@ -65,11 +66,19 @@ def fixture(cls):
         object_angvels={k: [0] * 3 for k in poses},
     )
 
-    def step(n=1):
+    if cls is WaterFillingTask:
+        water = CupWater()
+        water.p = ep.prompt.functional_checker_params
+        water.load = [0.0] * 6
+        water.flowing = water.filled_at_close = False
+
+    def step(n=1, *, volumes=(0, 0, 0)):
         for _ in range(n):
             f.step_index += 1
             f.sim_time_s = f.step_index * 0.02
             signals = task.extract_signals(f, env)
+            if cls is WaterFillingTask and volumes is not None and "flow_ml_s" in signals:
+                signals.update(water.meter(*volumes, signals["flow_ml_s"] > 0))
             ev.step(signals, time_s=f.sim_time_s)
         return ev.result(truncated=True)
 
@@ -189,3 +198,160 @@ def test_full_sweep_needs_actual_food_contacts(n):
                 f.object_poses[food].pos[0] += 0.021
         r = step()
         assert r["success"] == (i == 32 and n == 2)
+
+
+def test_wuji_glass_and_cross_handle():
+    ep = WaterFillingTask().build_episode(TRACK, seed=7)
+    cup, valve = ep.scene.objects
+    p = ep.prompt.functional_checker_params
+    glass = next(g for g in cup.parts if g.name == "glass")
+    mesh = trimesh.load_mesh(REPO_ROOT / glass.mesh_path)
+    assert mesh.is_volume
+    assert mesh.extents == pytest.approx([0.063, 0.063, 0.120])
+    assert not any(g.name == "grip" for g in cup.parts)
+    assert not any(g.name.startswith(("tick", "mark")) for g in cup.parts)
+    assert p["target_ml"] == 150
+    assert valve.vertical_slide is None and valve.hinge.axis == (1, 0, 0)
+    knobs = [g.pose.pos for g in valve.parts if g.name.startswith("knob")]
+    assert len(knobs) == 4 and all(x == 0 for x, _, _ in knobs)
+    assert valve.initial_pose.pos[1] == p["nozzle"][1]
+    assert flow(0.045, p) == 0
+    assert flow((0.045 + 0.94) / 2, p) == pytest.approx(29)
+    assert flow(valve.hinge.travel_rad, p) == pytest.approx(58)
+
+
+def open_valve(f):
+    f.object_poses["cup"].pos = [-0.055, 0.045, 0]
+    f.object_poses["valve"].quat_wxyz = [cos(0.5), sin(0.5), 0, 0]
+
+
+@pytest.mark.parametrize("amount", [140, 150, 160])
+def test_captured_water_requires_shutdown_and_uninterrupted_hold(amount):
+    f, c, step = fixture(WaterFillingTask)
+    c.update(left=True, right=True)
+    open_valve(f)
+    assert step()["metrics"]["flow_ml_s"] == 58
+    assert not step(26, volumes=(amount, 0, 0))["success"]
+    f.object_poses["valve"].quat_wxyz = [1, 0, 0, 0]
+    assert not step(26, volumes=(amount, 0.1, 0))["success"]
+    assert not step(25, volumes=(amount, 0, 0))["success"]
+    f.object_linvels["cup"][0] = 0.016
+    step(volumes=(amount, 0, 0))
+    f.object_linvels["cup"][0] = 0
+    assert not step(25, volumes=(amount, 0, 0))["success"]
+    assert step(volumes=(amount, 0, 0))["success"]
+
+
+@pytest.mark.parametrize("fault", ["unheld", "no_turn", "off_axis", "early_shut", "no_close", "lost_grip"])
+def test_volume_alone_cannot_complete_episode(fault):
+    f, c, step = fixture(WaterFillingTask)
+    open_valve(f)
+    c.update(left=fault != "unheld", right=fault != "no_turn")
+    if fault == "off_axis":
+        f.object_poses["cup"].pos[0] += 0.0181
+    step()
+    c.update(left=True, right=fault != "no_close")
+    f.object_poses["cup"].pos[0] = -0.055
+    f.object_poses["valve"].quat_wxyz = [1, 0, 0, 0]
+    step(volumes=(139.9 if fault == "early_shut" else 150, 0, 0))
+    if fault == "lost_grip":
+        c["left"] = False
+        step(volumes=(150, 0, 0))
+        c["left"] = True
+    assert not step(30, volumes=(150, 0, 0))["success"]
+
+
+def test_spill_limit_overfill_and_missing_particles():
+    _, _, step = fixture(WaterFillingTask)
+    assert step(volumes=(0, 0, 5))["failure_reason"] == "timeout"
+    assert step(volumes=(0, 0, 5.01))["failure_reason"] == "excess_spill"
+    _, _, step = fixture(WaterFillingTask)
+    assert step(volumes=(160.01, 0, 0))["failure_reason"] == "overfill"
+    _, _, step = fixture(WaterFillingTask)
+    missing = step(volumes=None)
+    assert missing["failure_reason"] == "missing_observation"
+    assert missing["score_0_100"] is None and missing["success"] is None
+
+
+def test_motrix_water_activation_and_reset():
+    """Verify the actual digit contacts in the scripted rollout, independently of scoring."""
+    pytest.importorskip("wuji_bench.runtime.water")
+
+    from controller_bench.core.base_env import BaseTaskEnv
+    from controller_bench.runtime import TaskRuntime
+    from controller_bench.tasks.water_filling_policy import ScriptPolicy
+    from draft_scripts.kitchen_demo import KitchenAgent
+
+    ep = WaterFillingTask().build_episode(TRACK, seed=7)
+    rt = TaskRuntime(BaseTaskEnv(backend_type="motrix"))
+    policy = ScriptPolicy()
+    with rt.session(ep) as task:
+        state = rt.scene_manager.initial_state
+        assert rt.plan_manager.plan(KitchenAgent(), state, task.available_skills)
+        policy.reset(
+            {
+                "skill": ep.skill,
+                "robot_id": ep.scene.robot_id,
+                "action_schema": rt.robot_manager.action_schema(),
+            }
+        )
+        water = rt.capability_managers["cup_water"]
+        sim = rt.env.sim
+        backend = sim.backend
+        names = backend.get_geom_names()
+        pairs = np.uint32(
+            [
+                (names.index("valve_stem"), names.index("valve_" + part))
+                for part in ["hub", "horizontal", "vertical"]
+            ]
+        )
+        assert not backend.model.get_contact_query(backend.data).is_colliding(pairs).any()
+        hands = []
+        for side in ("left", "right"):
+            prefix = f"{side}_wuji2:{side[0]}_"
+            hands.append(
+                tuple(
+                    backend.model.get_link(prefix + link)
+                    for link in ("wrist", "thumb_proximal", "thumb_tip_sensor_frame")
+                )
+            )
+
+        def check_hands():
+            for wrist, thumb, tip in hands:
+                # The palm normal is -local Y on the left, +local Y on the right.
+                assert wrist.get_rotation_mat(backend.data).reshape(3, 3)[0, 1] < -cos(pi / 180)
+                axis = (tip.get_position(backend.data) - thumb.get_position(backend.data)).reshape(3)
+                assert axis[2] > np.linalg.norm(axis) * cos(5 * pi / 180)
+
+        check_hands()
+        transitions = []
+        flowing = False
+        # Keep the CPU-only smoke run short. The GPU run checks the full fill and reversal.
+        complete = water.water.device.is_cuda
+        for _ in range(ep.max_episode_steps if complete else 340):
+            obs = rt.observation_manager.observe(state, policy)
+            state = rt.step(task, state, policy.act(obs))
+            check_hands()
+            m = rt.evaluation_manager.metrics
+            if (m["flow_ml_s"] > 0) != flowing:
+                contacts = task.contacts
+                pairs = contacts.pairs[contacts.sections["right"]]
+                hits = backend.model.get_contact_query(backend.data).is_colliding(pairs)[0]
+                transitions.append(set(contacts.fingers["right"][hits]))
+                flowing = not flowing
+            if state.step_index == 340:
+                assert m["opened"] and m["valve_deg"] > 20
+                assert m["cup_ml"] > 0 and m["incoming_ml"] > 0 and m["water_load_n"] > 0
+                assert m["spill_ml"] == 0 and not rt.evaluation_manager.succeeded
+            if rt.evaluation_manager.done:
+                break
+        assert transitions[0] == {"index"}
+        if complete:
+            assert transitions == [{"index"}, {"middle"}]
+            assert rt.evaluation_manager.succeeded
+        water.reset(seed=7)
+        task.reset(seed=7)
+        assert not task.opened and not water.water.count
+        assert len(sim.before_substep) == 1
+    assert not sim.before_substep
+    policy.close()

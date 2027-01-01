@@ -6,6 +6,7 @@ import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import numpy as np
 
 from controller_bench.adapters.agent_api import BaseAgent
 from controller_bench.adapters.controller_api import HoldController
@@ -22,6 +23,7 @@ class KitchenAgent(BaseAgent):
     def plan_goals(self, prompt, initial_state, available_skills):
         (skill,) = available_skills
         key = {
+            "water_filling": "cup",
             "bottle_scanning": "bottle",
             "pot_transport": "pot",
             "pan_stirring": "pan",
@@ -43,6 +45,7 @@ def record(out, seed, task_id, policy):
     ep = builder.load_dataset(path)[1][0]
     rt = TaskRuntime(BaseTaskEnv(backend_type="motrix"))
     trace = []
+    particles = {}
     try:
         with rt.session(ep) as task:
             scene = ET.parse(rt.env.sim.mjcf_path)
@@ -65,6 +68,8 @@ def record(out, seed, task_id, policy):
 
             def capture():
                 q = rt.env.sim.backend.get_state_views()["qpos"][0].detach().cpu().tolist()
+                if water := rt.capability_managers.get("cup_water"):
+                    particles[str(state.step_index)] = water.points.astype(np.float32)
                 held = 0 if ev.hold_start_s is None else state.sim_time_s - ev.hold_start_s
                 trace.append(
                     {
@@ -102,6 +107,8 @@ def record(out, seed, task_id, policy):
             )
     finally:
         policy.close()
+    if particles:
+        np.savez_compressed(out / "water.npz", **particles)
     (out / "result.json").write_text(json.dumps(result, indent=2, allow_nan=False))
     (out / "trace.json").write_text(json.dumps(trace, allow_nan=False))
     return result

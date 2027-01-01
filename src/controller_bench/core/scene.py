@@ -588,7 +588,7 @@ def build_background_elements(bg: BackgroundSpec) -> tuple[list[ET.Element], lis
 
 
 def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]:
-    """Build a free or vertically guided body, optionally with compound geometry."""
+    """Build a free, hinged or vertically guided body, optionally with compound geometry."""
     assets: list[ET.Element] = []
     body = ET.Element(
         "body",
@@ -596,7 +596,22 @@ def build_object_element(obj: ObjectSpec) -> tuple[list[ET.Element], ET.Element]
         pos=_fmt_vec(obj.initial_pose.pos),
         quat=_fmt_vec(obj.initial_pose.quat_wxyz),
     )
-    if guide := obj.vertical_slide:
+    if hinge := obj.hinge:
+        if obj.vertical_slide:
+            raise ValueError("A hinged object cannot have a vertical guide")
+        ET.SubElement(
+            body,
+            "joint",
+            name=f"{obj.name}_hinge",
+            type="hinge",
+            axis=_fmt_vec(hinge.axis),
+            limited="true",
+            solreflimit="0.004 1",
+            range=f"0 {hinge.travel_rad}",
+            damping=str(hinge.damping),
+            frictionloss=str(hinge.friction_nm),
+        )
+    elif guide := obj.vertical_slide:
         # Counterbalance guided fixtures to avoid creep from soft dry friction at rest.
         body.set("gravcomp", "1")
         if obj.initial_pose.quat_wxyz != [1, 0, 0, 0]:

@@ -128,6 +128,22 @@ class VerticalSlide(BaseModel):
     damping: float = Field(ge=0)
 
 
+class PassiveHinge(BaseModel):
+    """One unactuated rotational degree of freedom about the object origin."""
+
+    axis: tuple[FiniteFloat, FiniteFloat, FiniteFloat]
+    travel_rad: float = Field(gt=0, allow_inf_nan=False)
+    friction_nm: float = Field(ge=0, allow_inf_nan=False)
+    damping: float = Field(ge=0, allow_inf_nan=False)
+
+    @field_validator("axis")
+    @classmethod
+    def unit_axis(cls, value):
+        if not math.isclose(math.hypot(*value), 1.0, abs_tol=1e-6):
+            raise ValueError("Hinge axis must be a unit vector")
+        return value
+
+
 class ObjectSpec(BaseModel):
     """Manipulated rigid (or future articulated) object specification."""
 
@@ -136,6 +152,7 @@ class ObjectSpec(BaseModel):
     category: str = "cuboid"
     parts: list[ObjectPart] = Field(default_factory=list)
     vertical_slide: VerticalSlide | None = None
+    hinge: PassiveHinge | None = None
     geometry_type: Literal["box", "cylinder", "sphere", "capsule", "mesh"] = "box"
     size: list[float] = Field(default_factory=lambda: [0.03, 0.03, 0.03])
     mesh_path: str | None = None

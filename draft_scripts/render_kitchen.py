@@ -52,6 +52,17 @@ SHOTS = {
             ("tilt_deg", "锅倾角", "°"),
         ],
     ),
+    "water_filling": (
+        "十字水龙头接水",
+        [0.012, 0.026, 0.155, 0.74, -15, 101],
+        ["持杯对准，旋开再关紧手轮", "150 ± 10 mL，洒出 ≤ 5 mL", "关阀后直立稳定 0.50 秒"],
+        [
+            ("offset_mm", "杯口偏差", "mm"),
+            ("flow_ml_s", "出水流量", "mL/s"),
+            ("cup_ml", "杯内水量", "mL"),
+            ("spill_ml", "洒出", "mL"),
+        ],
+    ),
 }
 
 
@@ -164,7 +175,7 @@ def load(out):
 
 
 def overlay(scene, data, report, f):
-    """The beam is a visual annotation reconstructed from the measured state."""
+    """Liquid and beam are visual annotations reconstructed from the measured state."""
 
     def cylinder(a, b, r, color):
         g = scene.geoms[scene.ngeom]
@@ -181,6 +192,21 @@ def overlay(scene, data, report, f):
 
     p = report["params"]
     m = f["metrics"]
+    if report["task_id"] == "water_filling" and "top" in p:
+        # Archive compatibility for vertical-slide traces predating particle recording.
+        cup = data.body("cup")
+        vol = m.get("cup_ml")
+        if vol:
+            a = cup.xpos + cup.xmat.reshape(3, 3)[:, 2] * p["floor"]
+            cylinder(
+                a, a + [0, 0, vol * 1e-6 / (np.pi * p["radius"] ** 2)], 0.034, [0.03, 0.47, 0.95, 0.88]
+            )
+        flow = m.get("flow_ml_s")
+        if flow:
+            b = np.array(p["nozzle"])
+            cylinder(
+                b, [*b[:2], cup.xpos[2] + 0.012], 0.0045 * np.sqrt(flow / p["flow"]), [0.15, 0.66, 1, 0.88]
+            )
     if report["task_id"] == "bottle_scanning" and m.get("lifted"):
         gun = data.body("scanner")
         rot = gun.xmat.reshape(3, 3)
@@ -193,6 +219,34 @@ def overlay(scene, data, report, f):
             if hit > 0:
                 length = hit
         cylinder(a, a - rot[:, 0] * length, 0.0016, [1, 0.04, 0.015, 0.85])
+
+
+def draw_particles(renderer, model, data, cam, opt, rgb, points):
+    """Use D04-2 optical thickness and refraction on measured MLS-MPM particles."""
+    from wuji_bench.runtime.scene_cameras import CameraView, draw_water
+
+    if not len(points):
+        return
+    # The transparent glass must not mask the stream in the opaque depth pass.
+    glass = model.geom("cup_glass")
+    alpha = glass.rgba[3]
+    glass.rgba[3] = 0
+    renderer.enable_depth_rendering()
+    try:
+        renderer.update_scene(data, camera=cam, scene_option=opt)
+        depth = renderer.render()
+        view = mj.mjv_averageCamera(*renderer.scene.camera)
+        camera = CameraView(
+            view.pos,
+            np.cross(view.forward, view.up),
+            view.up,
+            view.forward,
+            H / (2 * np.tan(np.deg2rad(model.vis.global_.fovy) / 2)),
+        )
+        draw_water(rgb, depth, camera, points, studio=True)
+    finally:
+        renderer.disable_depth_rendering()
+        glass.rgba[3] = alpha
 
 
 def render(out, preview=False, robot=False):
@@ -212,14 +266,24 @@ def render(out, preview=False, robot=False):
     opt.geomgroup[3] = 0
     close = np.array(SHOTS[name][1])
     opt.geomgroup[4] = int(robot)
+    side_wheel = (
+        name == "water_filling" and report["params"].get("full_rad") and model.jnt_axis[-1, 0] > 0.99
+    )
+    if side_wheel:
+        close = [0.012, 0.04, 0.152, 0.76, -16, 133]
     with ExitStack() as stack:
         renderer = stack.enter_context(mj.Renderer(model, height=H, width=W))
+        water = None
+        if name == "water_filling" and "full_rad" in report["params"]:
+            water = stack.enter_context(np.load(out / "water.npz"))
 
         def view(f, pose):
             cam.lookat[:], cam.distance, cam.elevation, cam.azimuth = pose[:3], *pose[3:]
             renderer.update_scene(data, camera=cam, scene_option=opt)
             overlay(renderer.scene, data, report, f)
             rgb = renderer.render().copy()
+            if water is not None:
+                draw_particles(renderer, model, data, cam, opt, rgb, water[str(f["step"])])
             return rgb
 
         def frame(f):
@@ -227,7 +291,16 @@ def render(out, preview=False, robot=False):
             mj.mj_forward(model, data)
             if not robot:
                 return panel(Image.fromarray(view(f, close)), f, report)
-            return view(f, [0, 0.025, 0.202, 1.19, -15, 87])
+            if not side_wheel:
+                return view(f, [0, 0.025, 0.202, 1.19, -15, 87])
+            # Synchronized wide view and close-up of the active hand.
+            wide = view(f, [0, -0.29, 0.082, 1.89, -21, 237])
+            if f["metrics"].get("positioned") or f["metrics"].get("opened"):
+                detail = view(f, [0.204, 0.000, 0.16, 0.54, -22, 232])
+            else:
+                detail = view(f, [data.body("cup").xpos[0] - 0.032, 0.004, 0.140, 0.62, -19, 307])
+            wide[:, -3:] = 240
+            return np.concatenate([wide, detail[:, 240:720]], axis=1)
 
         suffix = "demo" if robot else "checksuccess"
         if preview:
