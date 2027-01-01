@@ -41,6 +41,17 @@ SHOTS = {
             ("aligned", "命中且对准", ""),
         ],
     ),
+    "pan_stirring": (
+        "锅铲搅拌",
+        [0, 0.079, 0.06, 0.87, -53, 105],
+        ["扶稳锅，铲面同向绕行一圈", "锅位移 ≤ 20 mm，倾角 ≤ 5°", "推动两块食材各至少 20 mm"],
+        [
+            ("turn_deg", "同向绕行", "°"),
+            ("moved", "已推动", "块"),
+            ("shift_mm", "锅位移", "mm"),
+            ("tilt_deg", "锅倾角", "°"),
+        ],
+    ),
 }
 
 
@@ -101,7 +112,8 @@ def panel(frame, f, report):
     for i, s in enumerate(rules):
         label(x, 539 + 33 * i, s, 18, ink)
     label(x, 666, f"得分  {f['score'] if f['score'] is None else int(f['score'])} / 100", 20, jade, True)
-    label(end, 666, f"保持 {f['held']:.2f} s", 18, sub, right=True)
+    if task != "pan_stirring":
+        label(end, 666, f"保持 {f['held']:.2f} s", 18, sub, right=True)
     return np.asarray(canvas)
 
 

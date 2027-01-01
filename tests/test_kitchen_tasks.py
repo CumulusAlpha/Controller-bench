@@ -13,10 +13,11 @@ from controller_bench.core.types import EpisodeSpec, FullSimState, Pose6D
 from controller_bench.runtime.evaluation import EvaluationManager
 from controller_bench.tasks.bottle_scanning import BottleScanningTask
 from controller_bench.tasks.kitchen import rotation
+from controller_bench.tasks.pan_stirring import PanStirringTask
 from controller_bench.tasks.pot_transport import PotTransportTask
 from draft_scripts.probe_kitchen_reach import probe
 
-TASKS = (PotTransportTask, BottleScanningTask)
+TASKS = (PotTransportTask, BottleScanningTask, PanStirringTask)
 TRACK = TrackId.TRACK5_FUNCTIONAL
 
 
@@ -39,7 +40,7 @@ def test_front_mount_and_replay(cls):
 def test_motrix_approach(cls, tmp_path):
     r = probe(cls.task_id, tmp_path, 7)
     assert not r["arm_table_steps"]
-    assert len(r["regions"]) == 2
+    assert len(r["regions"]) == (5 if cls is PanStirringTask else 2)
     assert all(s["both_near"] for s in r["regions"])
 
 
@@ -151,3 +152,40 @@ def test_scan_needs_front_hit_and_uninterrupted_hold():
     c["right"] = True
     assert not step(15)["success"]
     assert step()["success"]
+
+
+def test_straight_turner_and_slotted_blade():
+    ep = PanStirringTask().build_episode(TRACK, seed=7)
+    spatula = next(o for o in ep.scene.objects if o.name == "spatula")
+    parts = {g.name: g for g in spatula.parts}
+    handle = parts["handle"].pose
+    axis = rotation(handle)[:, 0]
+    assert axis[0] > 0 and axis[2] > 0
+    for name in ("grip", "collar", "ferrule", "shaft"):
+        pose = parts[name].pose
+        direction = rotation(pose)[:, 2 if name == "shaft" else 0]
+        assert direction == pytest.approx(axis)
+        assert np.linalg.norm(np.cross(np.subtract(handle.pos, pose.pos), axis)) < 1e-6
+
+    blade = trimesh.load_mesh(REPO_ROOT / parts["silicone"].mesh_path)
+    assert blade.is_volume and blade.euler_number == 2 - 2 * 3  # Three through slots.
+    # Check the visible shank as well as the collision capsule.
+    for x in (0.040, 0.070, 0.100):
+        section = blade.section(plane_origin=[x, 0, 0], plane_normal=[1, 0, 0])
+        centre = section.bounds.mean(axis=0)
+        assert np.linalg.norm(np.cross(handle.pos - centre, axis)) < 1e-5
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_full_sweep_needs_actual_food_contacts(n):
+    f, c, step = fixture(PanStirringTask)
+    c.update(left=True, right=True, carrot=n >= 1, pepper=n >= 2)
+    x, y, _ = f.object_poses["pan"].pos
+    for i in range(33):
+        a = i * pi / 16
+        f.object_poses["spatula"].pos = [x + 0.05 * cos(a), y + 0.05 * sin(a), 0.011]
+        if i == 1:
+            for food in ("carrot", "pepper"):
+                f.object_poses[food].pos[0] += 0.021
+        r = step()
+        assert r["success"] == (i == 32 and n == 2)

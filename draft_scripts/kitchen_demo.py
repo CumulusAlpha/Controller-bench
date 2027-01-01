@@ -24,6 +24,7 @@ class KitchenAgent(BaseAgent):
         key = {
             "bottle_scanning": "bottle",
             "pot_transport": "pot",
+            "pan_stirring": "pan",
         }[skill]
         return [
             GoalSpec(

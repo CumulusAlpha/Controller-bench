@@ -18,7 +18,7 @@ from controller_bench.tasks.kitchen import arm_colliders
 from controller_bench.tasks.kitchen_policy import move
 from controller_bench.tasks.shape_placement_policy import point
 
-TASKS = ("pot_transport", "bottle_scanning")
+TASKS = ("pot_transport", "bottle_scanning", "pan_stirring")
 SIDES = ("left", "right")
 LIMIT = 0.050
 
@@ -33,6 +33,13 @@ def targets(ep):
     elif ep.skill == "bottle_scanning":
         yield "瓶颈与扫码枪", np.array([pos["bottle"] + [0, 0, 0.17], pos["scanner"] + [0, 0, 0.11]])
         yield "扫码区", np.array([[-0.12, 0.07, 0.20], [0.12, 0.07, 0.16]])
+    elif ep.skill == "pan_stirring":
+        from controller_bench.tasks.pan_stirring import PAN_GRIP, TURNER_GRIP
+
+        fixed = pos["pan"] + PAN_GRIP
+        yield "锅柄与铲柄", np.array([fixed, pos["spatula"] + TURNER_GRIP])
+        for i, (dx, dy) in enumerate([(0, 0.055), (-0.055, 0), (0, -0.055), (0.055, 0)], 1):
+            yield f"搅拌区 {i}/4", np.array([fixed, pos["pan"] + TURNER_GRIP + [dx, dy, 0.014]])
 
 
 def probe(name, out, seed):

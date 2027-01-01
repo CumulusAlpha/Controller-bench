@@ -1,4 +1,7 @@
-"""Rebuild the utensil surfaces and preview MJCF. Drawing dimensions in mm."""
+"""Rebuild the utensil surfaces and preview MJCF. Drawing dimensions in mm.
+
+Rebuilding the three slots requires manifold3d in addition to trimesh.
+"""
 
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -61,7 +64,134 @@ def bottle_label():
     save("barcode", trimesh.util.concatenate(bars))
 
 
+def beech_handle():
+    # Section radii of the turned grip. Use the same profile for the subtle grain inlays.
+    profile = np.array(
+        [
+            (-74, 11),
+            (-72, 12),
+            (-65, 12.6),
+            (-32, 12.8),
+            (4, 12.4),
+            (40, 13.4),
+            (59, 13.6),
+            (64, 13),
+            (68, 11),
+            (71, 7),
+            (72, 3),
+        ]
+    )
+    save("beech", along_x([(x, 0, r, r) for x, r in profile], power=1))
+    rng = np.random.default_rng(7)
+    grain = []
+    for i in range(32):
+        start, end = rng.uniform(-71, 0), rng.uniform(10, 66)
+        x = np.linspace(start, end, 20)
+        r = np.interp(x, *profile.T)
+        t = np.linspace(0, np.pi, len(x))
+        mid = i * np.pi / 16 + 0.09 * np.sin(x / 19 + i // 5) + 0.035 * np.sin(x / 9 + i)
+        w = rng.uniform(0.019, 0.055) * (0.12 + np.sin(t))
+        a = np.stack([mid - w, mid + w, mid + w, mid - w], axis=1)
+        radius = r[:, None] + [-0.22, -0.22, 0.09, 0.09]
+        grain.append(
+            loft(
+                np.stack(
+                    [np.broadcast_to(x[:, None], a.shape), radius * np.cos(a), radius * np.sin(a)], axis=2
+                )
+            )
+        )
+    save("grain", trimesh.util.concatenate(grain))
+    save(
+        "ferrule",
+        along_x(
+            [
+                (-87, 0, 9, 9),
+                (-86, 0, 10.7, 10.7),
+                (-84, 0, 11, 11),
+                (-76, 0, 11, 11),
+                (-75, 0, 11.6, 11.6),
+                (-73.5, 0, 11.6, 11.6),
+            ],
+            power=1,
+        ),
+    )
+
+
+def skillet():
+    # Match the 6 mm floor and 115 mm inner radius of the contact shell.
+    profile = [
+        (0, 0),
+        (99, 0),
+        (105, 0.5),
+        (110, 2),
+        (114, 5),
+        (116, 9),
+        (117, 15),
+        (119, 47),
+        (120, 48),
+        (120, 50),
+        (119, 51),
+        (116, 51),
+        (115, 50),
+        (114, 16),
+        (113, 12),
+        (111, 9),
+        (108, 7),
+        (104, 6),
+        (0, 6),
+    ]
+    save("skillet", trimesh.creation.revolve(np.asarray(profile) * 0.001, sections=96))
+    save(
+        "socket",
+        along_x(
+            [
+                (116.5, 34, 17, 12),
+                (120, 34, 17, 12),
+                (124, 35, 15, 11),
+                (129, 38, 11, 10),
+                (140, 42, 9, 9),
+            ],
+            power=0.85,
+        ),
+    )
+
+
+def slotted_turner():
+    from controller_bench.tasks.pan_stirring import turner_axis
+
+    def shaft(distance):
+        x, _, z = turner_axis(distance * 0.001)
+        return (x * 1000, z * 1000, 7.2, 6.8)
+
+    blade = along_x(
+        [
+            (-37, 1, 24, 0.8),
+            (-36, 1.3, 28, 1.2),
+            (-33, 2, 31, 2),
+            (-25, 2.6, 31, 2.6),
+            (-7, 3, 30, 3),
+            (8, 3.5, 28, 3),
+            (15, 5.6, 25, 3.7),
+            (20, 9.6, 17, 5.2),
+            (25, 13.1, 10, 6.4),
+            shaft(24),
+            shaft(120),
+        ],
+        power=0.35,
+    )
+    slots = []
+    for y, end in [(-14, 6), (0, 12), (14, 6)]:
+        cutter = trimesh.creation.cylinder(radius=0.0028, height=0.035, sections=24)
+        cutter.apply_translation([-0.024, y * 0.001, 0.004])
+        tip = cutter.copy().apply_translation([(24 + end) * 0.001, 0, 0])
+        slots.append(trimesh.util.concatenate([cutter, tip]).convex_hull)
+    save("slotted_turner", trimesh.boolean.difference([blade, *slots], engine="manifold"))
+
+
 def surfaces():
+    beech_handle()
+    skillet()
+    slotted_turner()
     save(
         "wood",
         along_x(
@@ -143,14 +273,18 @@ def preview():
     from controller_bench.core.scene import build_object_element
     from controller_bench.core.taxonomy import TrackId
     from controller_bench.tasks.bottle_scanning import BottleScanningTask
+    from controller_bench.tasks.pan_stirring import PanStirringTask
     from controller_bench.tasks.pot_transport import PotTransportTask
 
     root = ET.Element("mujoco", model="utensils")
     ET.SubElement(root, "compiler", angle="radian", meshdir="../meshes/kitchen")
     assets = ET.SubElement(root, "asset")
+    # Retain the previous blade in the asset library for replaying saved scenes.
+    if (OUT / "turner.stl").exists():
+        ET.SubElement(assets, "mesh", name="legacy_turner", file="turner.stl")
     world = ET.SubElement(root, "worldbody")
     ET.SubElement(world, "geom", type="plane", size="1 1 .01")
-    for task, y in ((PotTransportTask(), -0.16), (BottleScanningTask(), 0.32)):
+    for task, y in ((PanStirringTask(), 0), (PotTransportTask(), -0.16), (BottleScanningTask(), 0.32)):
         for obj in task.build_episode(TrackId.TRACK5_FUNCTIONAL, seed=7).scene.objects:
             obj.initial_pose.pos[1] += y
             nodes, body = build_object_element(obj)
