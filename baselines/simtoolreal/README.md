@@ -1,11 +1,11 @@
 # SimToolReal 与本地语言规划器
 
-在 Controller-bench 根目录执行。两个项目的虚拟环境分开。默认使用相邻的 SimToolReal 工作区、其中的 `simtoolreal_shared/policy.py`、受限 URDF、`deployment/rl_player.py`、本地 `rl_games` 和 `pretrained_policy/{config.yaml,model.pth}`。Worker 用 PyTorch、SciPy、PyYAML 和原推理依赖，不导入 UniLab、Motrix、MuJoCo 或 Controller-bench 主包。
+在 Controller-bench 根目录执行。两个项目的虚拟环境分开。默认使用 thirdparty/simtoolreal 工作区、其中的 `simtoolreal_shared/policy.py`、受限 URDF、`deployment/rl_player.py`、本地 `rl_games` 和 `pretrained_policy/{config.yaml,model.pth}`。Worker 用 PyTorch、SciPy、PyYAML 和原推理依赖，不导入 UniLab、Motrix、MuJoCo 或 Controller-bench 主包。
 
 ## 1. 启动 Worker
 
 ```bash
-export STR="$(realpath ../simtoolreal)"
+export STR="$(realpath thirdparty/simtoolreal)"
 mkdir -p runs/str
 export PYTHONPATH="$PWD:$PWD/src:$STR:$STR/rl_games"
 "$STR/.venv_motrix/bin/python" -m baselines.simtoolreal.worker \
@@ -57,7 +57,7 @@ done
 
 ```bash
 .venv/bin/python -m pytest -q tests/test_control_clock.py tests/test_standalone_worker.py
-STR="$(realpath ../simtoolreal)"
+STR="$(realpath thirdparty/simtoolreal)"
 PYTHONPATH="$PWD:$PWD/src:$STR:$STR/rl_games" "$STR/.venv_motrix/bin/python" \
   -m pytest -q baselines/simtoolreal/test_replay.py "$STR/dextoolbench/tests"
 ```
