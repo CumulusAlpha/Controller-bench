@@ -1,0 +1,3 @@
+[submodule "thirdparty/simtoolreal"]
+	path = thirdparty/simtoolreal
+	url = ../simtoolreal.git

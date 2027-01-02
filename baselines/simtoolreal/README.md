@@ -1,5 +1,23 @@
 # SimToolReal 与本地语言规划器
 
+## 同步源码
+
+主仓库通过 Git submodule 固定 [SimToolReal fork](https://github.com/CumulusAlpha/simtoolreal) 的提交。新机器运行以下命令。
+
+```bash
+git clone --recurse-submodules https://github.com/CumulusAlpha/Controller-bench.git
+cd Controller-bench
+git config --local submodule.recurse true
+```
+
+已有普通克隆先运行 `git pull`、`git submodule update --init --recursive` 和 `git config --local submodule.recurse true`。若该路径已有独立仓库，先移到其他目录，保留本地修改、环境和权重。配置完成后日常执行 `git pull` 即可同步主仓库指定的版本。也可以每次显式运行 `git pull --recurse-submodules`。
+
+修改 SimToolReal 前在子模块内切换到开发分支。先推送子模块提交，再在主仓库执行 `git add thirdparty/simtoolreal`，提交并推送版本指针。两边的提交都推送后，其他机器就能同步。
+
+虚拟环境和权重需在每台机器单独准备。使用 Python 3.11 的 SimToolReal 推理环境，权重可通过子模块的 `download_pretrained_policy.py` 下载。回放测试额外使用 `pytest`、`yourdfpy`、`motrixsim-core==1.0.0` 和 `mujoco==4.2.0`。MuJoCo 用于转换 URDF，Motrix 负责仿真。
+
+当前兼容实现依据上游 Sharpa 部署代码和预训练配置重建。测试覆盖观测与动作数值对照、蓝刷六步回放。原开发提交 `92485476` 的完整仿真行为尚未比对。
+
 在 Controller-bench 根目录执行。两个项目的虚拟环境分开。默认使用 thirdparty/simtoolreal 工作区、其中的 `simtoolreal_shared/policy.py`、受限 URDF、`deployment/rl_player.py`、本地 `rl_games` 和 `pretrained_policy/{config.yaml,model.pth}`。Worker 用 PyTorch、SciPy、PyYAML 和原推理依赖，不导入 UniLab、Motrix、MuJoCo 或 Controller-bench 主包。
 
 ## 1. 启动 Worker

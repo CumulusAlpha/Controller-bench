@@ -45,7 +45,7 @@ Controller-bench/
 3. **Dual-Mode S0 Controller Integration**:
    - **Mode A (In-process Python)**: subclass `S0Controller` for fast local iteration.
    - **Mode B (Out-of-process Unix Socket)**: connect external S0 policies in isolated virtualenvs/containers over `AF_UNIX` using the [standalone cbench_worker server and policy example](baselines/README.md).
-   - [SimToolReal and local language planning](baselines/simtoolreal/README.md) use the shared policy scheduler. Set `--physics-hz 600` for exact 20/50/60 Hz decisions on the default 50 Hz scoring grid.
+   - [SimToolReal and local language planning](baselines/simtoolreal/README.md) use the shared policy scheduler. Clone with `--recurse-submodules` or run `git submodule update --init --recursive` to get the pinned SimToolReal fork. Set `--physics-hz 600` for exact 20/50/60 Hz decisions on the default 50 Hz scoring grid.
 4. **Manager-based task plugins for Tracks 4–6**
    - Load a trusted Python task module explicitly with `--task-module` for both preparation and evaluation.
    - `BackgroundSpec` supplies scene configuration to the existing backend.
